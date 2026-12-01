@@ -1,6 +1,6 @@
 """Reproduce every figure and number of the replication.
 
-    python run_all.py            # full run (~6 min on a laptop, no GPU)
+    python run_all.py            # full run (~4 min on a laptop, no GPU)
     python run_all.py --quick    # Fig. 6 with 1e5 single-agent trials and 1e4 agents (~1 min)
 
 Figures go to figures/, numbers to results/*.json.

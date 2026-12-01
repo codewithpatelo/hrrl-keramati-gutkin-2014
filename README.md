@@ -17,7 +17,7 @@ el RL clásico ni la regulación homeostática clásica explican por separado.
 **¿Qué hicimos?** Reimplementamos el modelo en Python 3 a partir del texto del paper. Verificamos
 numéricamente el teorema, reprodujimos las figuras de simulación (3, 5, 6 con sus suplementos 2–7,
 8, 9, 10, 11 y 12) y comprobamos las propiedades del drive (Ec. 6–9). Contrastamos todo con las
-salidas originales de los autores. Todo corre en una laptop, sin GPU, en unos 6 minutos.
+salidas originales de los autores. Todo corre en una laptop, sin GPU, en unos 4 minutos.
 
 ## Cómo reproducir
 
@@ -25,7 +25,7 @@ salidas originales de los autores. Todo corre en una laptop, sin GPU, en unos 6 
 git clone <este repositorio> && cd hrrl-keramati-gutkin-2014
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python run_all.py            # todo (~6 min)
+python run_all.py            # todo (~4 min)
 python run_all.py --quick    # versión rápida de la Fig. 6 (~1 min)
 pytest -q                    # pruebas del núcleo y de la identidad S5
 ```
