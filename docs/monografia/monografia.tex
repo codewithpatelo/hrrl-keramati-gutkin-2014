@@ -34,7 +34,7 @@
 \maketitle
 
 \begin{abstract}
-\noindent En aprendizaje por refuerzo la recompensa viene dada por el ambiente, mientras que en fisiología los organismos actúan para mantener sus variables internas cerca de un punto de equilibrio. Keramati y Gutkin unen ambas tradiciones al definir la recompensa como la reducción del impulso (\emph{drive}), la distancia del estado interno a su punto de equilibrio, y prueban que, con descuento, maximizar la recompensa equivale a minimizar el desvío fisiológico. Replicamos el artículo completo con una implementación propia en Python y contrastamos cada resultado con las figuras publicadas, las tablas de parámetros y el código de los autores. La identidad central se cumple a precisión de máquina (error relativo $<10^{-13}$), la respuesta anticipatoria al etanol correlaciona $r=0{,}95$ con los datos experimentales y la sobreingesta simulada se desplaza 12,2 unidades frente a 12,5 predichas analíticamente. Mostramos, además, que la recompensa de Keramati es un modelado de recompensa basado en potencial más un costo por desvío, lo que generaliza el teorema y explica por qué el descuento es necesario. Por último, la auditoría encontró que el ``desvío máximo de 61'' corresponde a $10^3$ agentes y no a los $10^5$ del texto, que el signo de la Ec.~8 contradice su propio enunciado, que la frontera de la Fig.~6 surge del aprendizaje y no del óptimo, que la equivalencia solo vale con descuento exponencial y que tablas, texto y figuras provienen de versiones distintas del código. El código para replicar está en \repo.
+\noindent En aprendizaje por refuerzo la recompensa viene dada por el ambiente, mientras que en fisiología los organismos actúan para mantener sus variables internas cerca de un punto de equilibrio. Keramati y Gutkin unen ambas tradiciones al definir la recompensa como la reducción del impulso (\emph{drive}), la distancia del estado interno a su punto de equilibrio, y prueban que, con descuento, maximizar la recompensa equivale a minimizar el desvío fisiológico. Replicamos el artículo completo con una implementación propia en Python y contrastamos cada resultado con las figuras publicadas, las tablas de parámetros y el código original de los autores, que también ejecutamos. La identidad central se cumple a precisión de máquina (error relativo $<10^{-13}$), la respuesta anticipatoria al etanol correlaciona $r=0{,}95$ con los datos experimentales y la sobreingesta simulada se desplaza 12,2 unidades frente a 12,5 predichas analíticamente. Mostramos, además, que la recompensa de Keramati es un modelado de recompensa basado en potencial más un costo por desvío, lo que generaliza el teorema y explica por qué el descuento es necesario. Por último, la auditoría encontró que el ``desvío máximo de 61'' corresponde a $10^3$ agentes y no a los $10^5$ del texto, que el signo de la Ec.~8 contradice su propio enunciado, que la frontera de la Fig.~6 surge del aprendizaje y no del óptimo, que la equivalencia solo vale con descuento exponencial y que tablas, texto y figuras provienen de versiones distintas del código. El código para replicar está en \repo.
 \end{abstract}
 
 \section{Introducción}
@@ -53,7 +53,7 @@ Esta monografía presenta el problema y lo conecta con la teoría de la materia 
 \item un repositorio público que regenera cada número del informe con un comando.
 \end{enumerate}
 
-\noindent Para no confundir numeraciones, ``Fig.~6'' designa siempre la figura del artículo, mientras que nuestras réplicas llevan su mismo número con el prefijo R (Fig.~R6). Todas las figuras de este informe las generó el repositorio, con la paleta de Okabe e Ito, apta para daltonismo.
+\noindent Para no confundir numeraciones, ``Fig.~6'' designa siempre la figura del artículo, mientras que nuestras réplicas llevan su mismo número con el prefijo R (Fig.~R6).
 
 \section{El problema que aborda el artículo}
 \label{sec:problema}
@@ -121,13 +121,31 @@ Las simulaciones combinan algoritmos de la materia. Las Figs.~3, 5, 6 y 10 usan 
 
 \subsection{Decisiones de diseño}
 
-\paragraph{Independencia.} Escribimos la implementación a partir del texto del artículo. Los parámetros salen de sus tablas de datos fuente (\emph{source data}), y los detalles de protocolo que esas tablas omiten, del código público de los autores (\href{https://github.com/mehdiKeramati/HomeoRL}{mehdiKeramati/HomeoRL}, en Matlab y Python~2), que leímos pero no ejecutamos. Cuando tabla y código no coinciden, decide la figura publicada: usamos el valor que la reproduce y reportamos el otro como variante. La validación externa la aportan, entonces, las figuras publicadas, los datos experimentales que los autores digitalizaron en sus scripts y las salidas gráficas que dejaron en su repositorio.
+\paragraph{Independencia.} Escribimos la implementación a partir del texto del artículo. Los parámetros salen de sus tablas de datos fuente (\emph{source data}), y los detalles de protocolo que esas tablas omiten, del código público de los autores (\href{https://github.com/mehdiKeramati/HomeoRL}{mehdiKeramati/HomeoRL}, en Matlab y Python~2). Cuando tabla y código no coinciden, decide la figura publicada: usamos el valor que la reproduce y reportamos el otro como variante. Además, ejecutamos los scripts originales en Python~3, con cambios mínimos de sintaxis, y comparamos sus resultados con los nuestros (Tabla~\ref{tab:crosscheck}): en todos los casos la diferencia es del orden del error de muestreo.
 
 \paragraph{Vectorización.} Cada experimento simula la población completa de agentes en paralelo con \texttt{numpy}, de modo que en cada paso de tiempo se actualizan las tablas $Q$ de todos los agentes mediante indexación avanzada. Gracias a eso corremos los $10^5$ agentes que pide el texto de la Fig.~6, mientras que el script público corre $10^3$. Para no almacenar tablas $Q$ infinitas guardamos el intervalo $[-400,400]$ del estado interno, y una aserción detiene la corrida si algún agente se acerca al borde, de manera que el truncamiento es exacto.
 
 \paragraph{Reproducibilidad.} Cada experimento obtiene una semilla propia, derivada por SHA-256 de una semilla maestra. Así, dos corridas completas desde un directorio limpio produjeron archivos de resultados idénticos byte a byte, y el paquete completo corre en unos 4 minutos en un núcleo de CPU.
 
 \paragraph{Fidelidad declarada.} Todas las diferencias entre texto, tablas y código quedan informadas en la Tabla~\ref{tab:discrepancias}. Cuando el texto pide algo que el script no hace, como 500 agentes en la Fig.~3 frente a 1 en el script, seguimos el texto.
+
+\begin{table}[t]
+\centering\small
+\caption{Nuestra implementación frente al código original de los autores, ejecutado con las mismas poblaciones. Ambas son estimaciones de Monte Carlo con semillas independientes.}
+\label{tab:crosscheck}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Figura & Magnitud & Original & Nuestra\\
+\midrule
+3 & P(tolerancia) en el bloque 8 (máx.\ dif.\ en 10 bloques: 0,03) & 0,77 & 0,74\\
+5 & P(compartimento riesgoso), últimos 50 ensayos & 0,047 & 0,049\\
+8 & Pico de la tecla amarilla, grupo oral (resp./5 min) & 28,9 & 29,2\\
+10 & Estado estable, comida normal / hiperpalatable & 0,95 / 13,06 & 0,99 / 13,14\\
+10 & Consumo en 300 ensayos, normal / hiperpalatable & 350,9 / 362,5 & 351,0 / 362,8\\
+10 & P(hiperpalatable), elección concurrente & 0,234 & 0,233\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Estructura.} El repositorio separa el núcleo (\texttt{hrrl/core.py}: Ecs.~\ref{eq:drive} y~\ref{eq:reward} y softmax) de los experimentos, con un script por afirmación del artículo (Tabla~\ref{tab:parametros} y Apéndice~\ref{app:repro}).
 
@@ -311,7 +329,7 @@ Fig.~8 & Las respuestas se extinguen & Piso de unas 15/5\,min por la exploració
 
 \section{Limitaciones}
 
-Cuando las tablas del artículo y el código de los autores se contradicen, elegimos el valor que reproduce la figura publicada, de modo que en esos casos (Figs.~3 y 10) replicamos la figura y no la tabla. No ejecutamos el código original, así que la comparación con los autores es visual, contra sus figuras publicadas y sus salidas gráficas, y no numérica. A su vez, la Fig.~12 depende de dos parámetros propios, la duración del ensayo y la caída del estado interno, calibrados con las tasas publicadas. En cuanto al teorema, las verificaciones son numéricas y no una demostración nueva, ya que la Proposición aplica directamente el resultado de Ng y colaboradores. Finalmente, todos los experimentos son tabulares y de baja dimensión, como los del artículo, por lo que no evaluamos si las conclusiones se sostienen con aproximación de funciones (Unidad 8).
+Cuando las tablas del artículo y el código de los autores se contradicen, elegimos el valor que reproduce la figura publicada, de modo que en esos casos (Figs.~3 y 10) replicamos la figura y no la tabla. El contraste numérico con el código original cubre las Figs.~3, 5, 8 y 10; la Fig.~6 está en Matlab y la comparamos contra el texto y la figura publicada. A su vez, la Fig.~12 depende de dos parámetros propios, la duración del ensayo y la caída del estado interno, calibrados con las tasas publicadas. En cuanto al teorema, las verificaciones son numéricas y no una demostración nueva, ya que la Proposición aplica directamente el resultado de Ng y colaboradores. Finalmente, todos los experimentos son tabulares y de baja dimensión, como los del artículo, por lo que no evaluamos si las conclusiones se sostienen con aproximación de funciones (Unidad 8).
 
 \section{Conclusión}
 

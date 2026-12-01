@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .venv/
 results/*.log
+crosscheck/patched/
+crosscheck/original_outputs/
+crosscheck/run.log

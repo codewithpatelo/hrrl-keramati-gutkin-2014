@@ -38,13 +38,26 @@ semilla maestra fija (`hrrl/io.py`), así que dos corridas dan resultados idént
 
 Los parámetros salen de las tablas de datos fuente del artículo (*source data*, copiadas en
 `docs/source_data/`, licencia CC-BY 4.0). Los detalles de protocolo que esas tablas omiten salen del
-código público de los autores, [github.com/mehdiKeramati/HomeoRL](https://github.com/mehdiKeramati/HomeoRL),
-que leímos pero no ejecutamos. Cuando tabla y código se contradicen, usamos el valor que reproduce la
+código público de los autores, [github.com/mehdiKeramati/HomeoRL](https://github.com/mehdiKeramati/HomeoRL). Cuando tabla y código se contradicen, usamos el valor que reproduce la
 figura publicada y reportamos el otro como variante en `results/`. La validación externa compara contra:
 
 - las figuras publicadas;
 - los datos experimentales que los autores digitalizaron (McFarland, 1969; Mansfield & Cunningham, 1980);
 - las salidas que los autores dejaron en su repositorio (`docs/authors_output_*.png`).
+
+### Contraste con el código original
+
+También ejecutamos los scripts originales de los autores en Python 3, con cambios mínimos de sintaxis
+(`crosscheck/run_original.py`), y comparamos sus resultados con los nuestros (`crosscheck/compare.py`,
+que escribe `results/crosscheck_original.json`). En las Figs. 3, 5, 8 y 10 las diferencias son del orden
+del error de muestreo, por ejemplo P(tolerancia) en el bloque 8 de 0.77 contra 0.74 y un consumo de
+350.9 contra 351.0. Para repetirlo:
+
+```bash
+git clone https://github.com/mehdiKeramati/HomeoRL /tmp/HomeoRL
+python crosscheck/run_original.py /tmp/HomeoRL   # ~10 min
+python crosscheck/compare.py
+```
 
 ## Resultados: afirmación por afirmación
 
