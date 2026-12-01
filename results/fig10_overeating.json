@@ -1,0 +1,31 @@
+{
+  "params": {
+    "food": 4.0,
+    "expenditure": 1.0,
+    "setpoint": -5.0,
+    "h0": -50.0,
+    "n": 4.0,
+    "m": 2.0,
+    "gamma": 0.8,
+    "temperature": 50.0,
+    "T": 100.0
+  },
+  "single": {
+    "normal": {
+      "steady_h": 0.9116000000000001,
+      "total_food_300": 350.86
+    },
+    "hyperpalatable": {
+      "steady_h": 13.2976,
+      "total_food_300": 363.35999999999996
+    }
+  },
+  "multi": {
+    "steady_h": 13.651599999999998,
+    "p_hyper_last100": 0.23467500000000005,
+    "p_normal_last100": 0.015485000000000004,
+    "p_nothing_last100": 0.74984
+  },
+  "analytic_effective_setpoint_shift": 12.5,
+  "simulated_shift": 12.386
+}

@@ -1,0 +1,26 @@
+{
+  "params": {
+    "small": 2.0,
+    "risk": 0.25,
+    "expenditure": 2.0,
+    "setpoint": 0.0,
+    "h0": 0.0,
+    "n": 4.0,
+    "m": 2.0,
+    "alpha": 0.25,
+    "gamma": 0.8,
+    "temperature": 10.0,
+    "agents": 2000,
+    "trials": 150
+  },
+  "homeostatic": {
+    "p_risky_trial30": 0.263,
+    "p_risky_last50": 0.09815,
+    "h_mean_last50": -0.31668,
+    "h_sd_last50": 17.576341605301288
+  },
+  "risk_neutral_control": {
+    "p_risky_trial30": 0.5115,
+    "p_risky_last50": 0.5033099999999999
+  }
+}

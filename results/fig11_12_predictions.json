@@ -1,0 +1,54 @@
+{
+  "fig11": {
+    "h": -6.0,
+    "K_peak": 6.0,
+    "K_zero_crossing": 12.05,
+    "sequences": {
+      "0.5": {
+        "reduce_then_increase": 8.0,
+        "increase_then_reduce": -24.0
+      },
+      "0.9": {
+        "reduce_then_increase": 1.5999999999999996,
+        "increase_then_reduce": -4.799999999999997
+      },
+      "0.99": {
+        "reduce_then_increase": 0.16000000000000014,
+        "increase_then_reduce": -0.480000000000004
+      },
+      "1.0": {
+        "reduce_then_increase": 0.0,
+        "increase_then_reduce": 0.0
+      }
+    }
+  },
+  "fig12_params_reconstructed": {
+    "big": 1.0,
+    "small": 0.125,
+    "loss_per_trial": 0.02,
+    "setpoint": 10.0,
+    "n": 4.0,
+    "m": 2.0,
+    "cost": 0.01,
+    "lr_outcome": 0.3,
+    "temperature": 0.02,
+    "trial_seconds": 4,
+    "trials": 1800,
+    "switch": 900,
+    "agents": 200
+  },
+  "fig12": {
+    "hrl": {
+      "rate_last10min_hour1": 0.3,
+      "peak_rate_first10min_hour2": 3.6499999999999995,
+      "rate_last20min_hour2": 2.399,
+      "burst_ratio": 1.5214672780325134
+    },
+    "classical": {
+      "rate_last10min_hour1": 0.29750000000000004,
+      "peak_rate_first10min_hour2": 2.585,
+      "rate_last20min_hour2": 2.39725,
+      "burst_ratio": 1.0783189070810302
+    }
+  }
+}
