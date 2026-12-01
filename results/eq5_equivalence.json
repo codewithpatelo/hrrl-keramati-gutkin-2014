@@ -3,11 +3,11 @@
     "dim1_gamma0.0": 0.0,
     "dim1_gamma0.5": 2.90878432451791e-14,
     "dim1_gamma0.9": 2.842170943040401e-14,
-    "dim1_gamma0.99": 4.5852210917018965e-14,
+    "dim1_gamma0.99": 4.263256414560601e-14,
     "dim3_gamma0.0": 0.0,
-    "dim3_gamma0.5": 5.6288307348495437e-14,
-    "dim3_gamma0.9": 6.438357595036583e-14,
-    "dim3_gamma0.99": 8.526512829121202e-14,
+    "dim3_gamma0.5": 3.197442310920451e-14,
+    "dim3_gamma0.9": 3.2529534621517087e-14,
+    "dim3_gamma0.99": 7.105427357601002e-14,
     "argmax_SDR_equals_argmin_SDD_fraction": 1.0
   },
   "mdp_infinite_horizon": {
@@ -63,5 +63,9 @@
       "SDD": 528.8747178127664,
       "max_dev": 40.0
     }
+  },
+  "argmax_SDR_equals_argmin_SDD_by_discounting": {
+    "exponential_0.9": 1.0,
+    "hyperbolic_k1": 0.531
   }
 }

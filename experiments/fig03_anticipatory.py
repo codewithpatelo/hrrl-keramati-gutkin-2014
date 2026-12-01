@@ -6,7 +6,10 @@ Each simulated day starts with a cue. The agent chooses between initiating a tol
 re-acquisition days) or not (pre-training and extinction days). Temperature is followed minute by
 minute for 24 h; the value of each choice is the sum of drive reductions discounted per minute.
 
-Temperature kernels, MDP and parameters are those of "Anticipatory Shivering 2.1.py" (authors' code):
+Temperature kernels, MDP and parameters are those of "Anticipatory Shivering 2.1.py" (authors' code).
+The source-data table of the article agrees except for n = 4 (code: n = 2). With n = m = 2 the learning
+curve matches the published Fig. 3C block by block; with the table's n = 4 it does not (reported as a
+variant in the results). Parameters:
   ethanol(l)   = -1.963 exp(-0.3632 l/100) + 1.964 exp(-4.064 l/100)     (l in minutes)
   tolerance(l) = -15000 exp(-0.004705 l) + 15000 exp(-0.004704 l)
   setpoint 0, n = m = 2 (D = |h|), alpha = 0.2, per-minute discount 0.96, per-hour discount 0.66,
@@ -56,10 +59,11 @@ def day_trace(tolerant: bool, injected: bool):
     return h
 
 
-def day_rewards(tolerant, injected, g):
-    """(first-hour reward, reward credited to the post-choice state), as in the authors' code."""
+def day_rewards(tolerant, injected, g, power=1.0):
+    """(first-hour reward, reward credited to the post-choice state), as in the authors' code.
+    power = n/m: 1 in the authors' code (n = m = 2); 2 in the source-data table (n = 4, m = 2)."""
     h = day_trace(tolerant, injected)
-    D = np.abs(h)
+    D = np.abs(h) ** power
     prev = np.concatenate([[0.0], D[:-1]])
     dr = prev - D                                    # drive reduction per minute
     r1 = np.sum(g ** np.arange(60) * dr[:60])
@@ -67,10 +71,9 @@ def day_rewards(tolerant, injected, g):
     return r1, r2
 
 
-def main():
-    rng = rng_for("fig3")
+def simulate(rng, power):
     g = P["gamma_min"]
-    R = {(tol, inj): day_rewards(tol, inj, g) for tol in (True, False) for inj in (True, False)}
+    R = {(tol, inj): day_rewards(tol, inj, g, power) for tol in (True, False) for inj in (True, False)}
     phases = [("pretraining", False), ("acquisition", True), ("extinction", False), ("reacquisition", True)]
     n = P["agents"]
     Q0 = np.zeros((n, 2))            # state 0: action 0 = tolerance, action 1 = nothing
@@ -104,10 +107,20 @@ def main():
             sim[b, k - 1] = blocks[b] * tolerance(60 + 30 * k) + (0.0 if b == 8 else ethanol(30 * k))
     corr = float(np.corrcoef(sim.ravel(), EXPERIMENT.ravel())[0, 1])
     rmse = float(np.sqrt(np.mean((sim - EXPERIMENT) ** 2)))
+    return p_tol, blocks, sim, corr, rmse, R, (acq0, ext0, rea0)
+
+
+def main():
+    rng = rng_for("fig3")
+    n = P["agents"]
+    p_tol, blocks, sim, corr, rmse, R, (acq0, ext0, rea0) = simulate(rng, power=1.0)
+    _, blocks_t, _, corr_t, rmse_t, _, _ = simulate(rng_for("fig3:table"), power=2.0)
     res = dict(params=P, p_tolerance_per_day=p_tol, p_tolerance_per_block=blocks,
                sim_temperature_blocks=sim, experiment_blocks=EXPERIMENT,
                corr_sim_vs_experiment=corr, rmse_sim_vs_experiment=rmse,
-               rewards={f"tol={k[0]},eth={k[1]}": v for k, v in R.items()})
+               rewards={f"tol={k[0]},eth={k[1]}": v for k, v in R.items()},
+               variant_source_data_table_n4_m2=dict(p_tolerance_per_block=blocks_t, corr_sim_vs_experiment=corr_t,
+                                                    rmse_sim_vs_experiment=rmse_t))
     save_json("fig03_anticipatory.json", res)
 
     plt = style()
@@ -150,6 +163,7 @@ def main():
     fig.tight_layout()
     fig.savefig(figures_path("fig3.png"))
     print("blocks", np.round(blocks, 2), "r", round(corr, 3), "rmse", round(rmse, 3))
+    print("table variant (n=4, m=2) blocks", np.round(blocks_t, 2), "r", round(corr_t, 3))
     print("rewards", {k: tuple(round(x, 3) for x in v) for k, v in R.items()})
 
 

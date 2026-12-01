@@ -11,16 +11,16 @@
     "gamma": 0.8,
     "temperature": 10.0,
     "agents": 2000,
-    "trials": 150
+    "trials": 300
   },
   "homeostatic": {
     "p_risky_trial30": 0.263,
-    "p_risky_last50": 0.09815,
-    "h_mean_last50": -0.31668,
-    "h_sd_last50": 17.576341605301288
+    "p_risky_last50": 0.04887,
+    "h_mean_last50": -0.35052,
+    "h_sd_last50": 20.75272536857415
   },
   "risk_neutral_control": {
-    "p_risky_trial30": 0.5115,
-    "p_risky_last50": 0.5033099999999999
+    "p_risky_trial30": 0.4855,
+    "p_risky_last50": 0.50242
   }
 }

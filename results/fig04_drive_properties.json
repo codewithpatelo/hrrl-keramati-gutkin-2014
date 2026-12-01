@@ -1,18 +1,18 @@
 {
-  "separable_Eq1": {
+  "Eq1_mth_root_of_sum": {
+    "eq6": 0.9999,
+    "eq7": 1.0,
+    "eq8": 0.0,
+    "eq8_zero": 0.0074,
+    "eq8_negative": 0.9926,
+    "eq9": 0.99935
+  },
+  "additive_contrast": {
     "eq6": 1.0,
     "eq7": 1.0,
     "eq8": 0.0,
     "eq8_zero": 1.0,
     "eq8_negative": 0.0,
-    "eq9": 0.99995
-  },
-  "nonseparable": {
-    "eq6": 0.9999,
-    "eq7": 1.0,
-    "eq8": 0.0,
-    "eq8_zero": 0.0076,
-    "eq8_negative": 0.9924,
-    "eq9": 0.9995
+    "eq9": 1.0
   }
 }

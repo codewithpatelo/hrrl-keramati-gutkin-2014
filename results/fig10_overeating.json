@@ -12,20 +12,34 @@
   },
   "single": {
     "normal": {
-      "steady_h": 0.9116000000000001,
-      "total_food_300": 350.86
+      "steady_h": 0.9861199999999998,
+      "peak_h": 25.196,
+      "total_food_300": 351.026,
+      "total_food_400": 450.966
     },
     "hyperpalatable": {
-      "steady_h": 13.2976,
-      "total_food_300": 363.35999999999996
+      "steady_h": 13.138319999999998,
+      "peak_h": 47.434,
+      "total_food_300": 362.798,
+      "total_food_400": 463.42799999999994
+    }
+  },
+  "variant_table_setpoint_0": {
+    "normal": {
+      "steady_h": 5.91234,
+      "peak_h": 32.204
+    },
+    "hyperpalatable": {
+      "steady_h": 18.03662,
+      "peak_h": 54.348
     }
   },
   "multi": {
-    "steady_h": 13.651599999999998,
-    "p_hyper_last100": 0.23467500000000005,
-    "p_normal_last100": 0.015485000000000004,
-    "p_nothing_last100": 0.74984
+    "steady_h": 13.642259999999997,
+    "p_hyper_last100": 0.23343500000000003,
+    "p_normal_last100": 0.016755000000000006,
+    "p_nothing_last100": 0.74981
   },
   "analytic_effective_setpoint_shift": 12.5,
-  "simulated_shift": 12.386
+  "simulated_shift": 12.152199999999999
 }

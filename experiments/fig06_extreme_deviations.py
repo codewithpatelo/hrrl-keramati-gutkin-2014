@@ -121,7 +121,7 @@ def plot(name, p, res, arr, title):
     ax[0].set(xlabel="estado interno", ylabel="número de visitas",
               title=f"visitas en {res['single_trials']:.0e} ensayos (máx. |desvío| = {res['single_max_abs_deviation']})")
     ax[1].plot(xs, drive(xs, 0, p["n"], p["m"]), color=OKABE_ITO["black"])
-    ax[1].set(xlabel="estado interno", ylabel="necesidad D(h)", title=f"necesidad, n={p['n']:g}, m={p['m']:g}")
+    ax[1].set(xlabel="estado interno", ylabel="impulso D(h)", title=f"impulso (drive), n={p['n']:g}, m={p['m']:g}")
     ax[2].plot(xs, arr["Q"][:, 0], color=OKABE_ITO["vermillion"], label="disminuir")
     ax[2].plot(xs, arr["Q"][:, 1], color=OKABE_ITO["blue"], label="aumentar")
     ax[2].set(xlabel="estado interno", ylabel="valor Q", title="función de valor (un agente)")

@@ -8,8 +8,13 @@ import numpy as np
 
 
 def drive(h, setpoint=0.0, n=4.0, m=3.0):
-    """Eq. 1: D(H) = sum_i |h*_i - h_i|^(n/m). Works elementwise for 1-D internal states."""
+    """Eq. 1 for a one-dimensional internal state: D(h) = |h* - h|^(n/m). Works elementwise."""
     return np.abs(np.asarray(setpoint, float) - np.asarray(h, float)) ** (n / m)
+
+
+def drive_nd(H, setpoint, n=4.0, m=3.0):
+    """Eq. 1 in N dimensions (last axis): D(H) = (sum_i |h*_i - h_i|^n)^(1/m), the m-th root of a sum."""
+    return np.sum(np.abs(np.asarray(setpoint, float) - np.asarray(H, float)) ** n, axis=-1) ** (1.0 / m)
 
 
 def drive_reduction(h, k, setpoint=0.0, n=4.0, m=3.0):

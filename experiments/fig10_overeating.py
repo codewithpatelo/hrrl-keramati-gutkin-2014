@@ -1,11 +1,16 @@
 """Figure 10: over-eating of hyperpalatable food (Eq. 11: r = D(H) - D(H + K) + T).
 
-Model-free TD(0) Q-learning in a one-state MDP. Parameters from the authors' scripts
-("Tasty or non-tasty.py", "Tasty vs non-tasty.py"):
+Model-free TD(0) Q-learning in a one-state MDP. Parameters from the article's source-data table and the
+authors' scripts ("Tasty or non-tasty.py", "Tasty vs non-tasty.py"), which disagree on two points:
+  * learning rate: table 0.25; single-option script 0.7. The published Fig. 10C (peaks near 25 and 48
+    over 400 trials) matches 0.25 and 400 trials, so we use the table value for both tasks.
+  * setpoint: table 0; scripts -5. The published steady states (about 0 and 13) match -5, so we use the
+    script value and report the table value as a variant. The published panel draws the setpoint at 0.
+Parameters:
   food K = 4, metabolic expenditure 1 per trial (included in the drive reduction, as in the code:
   r = D(h) - D(h + o - 1)), setpoint -5, initial state -50, n = 4, m = 2 (quadratic drive),
   gamma = 0.8, softmax temperature 50, T = 100 for the hyperpalatable food.
-  Single-option task: alpha = 0.7, 300 trials, 200 runs per group.
+  Single-option task: alpha = 0.25, 400 trials, 2000 runs per group.
   Concurrent-choice task: alpha = 0.25, 400 trials, 2000 runs.
 
 Analytical cross-check (Materials and methods, Eq. S6): for n/m = 2 (quadratic drive), adding T
@@ -52,16 +57,24 @@ def run(rng, outcomes, palatability, alpha, trials, runs):
 
 def main():
     rng = rng_for("fig10")
-    single = {name: run(rng, [P["food"], 0.0], [T, 0.0], alpha=0.7, trials=300, runs=200)
+    single = {name: run(rng, [P["food"], 0.0], [T, 0.0], alpha=0.25, trials=400, runs=2000)
               for name, T in (("normal", 0.0), ("hyperpalatable", P["T"]))}
+    sp_code = P["setpoint"]
+    P["setpoint"] = 0.0                       # variant: setpoint as printed in the source-data table
+    table_sp = {name: run(rng_for(f"fig10:table:{name}"), [P["food"], 0.0], [T, 0.0], alpha=0.25, trials=400, runs=2000)
+                for name, T in (("normal", 0.0), ("hyperpalatable", P["T"]))}
+    P["setpoint"] = sp_code
     multi = run(rng, [P["food"], P["food"], 0.0], [P["T"], 0.0, 0.0], alpha=0.25, trials=400, runs=2000)
 
     def steady(x):
         return float(np.mean(x[-100:]))
 
     res = dict(params=P,
-               single=dict({k: dict(steady_h=steady(v["h"]), total_food_300=float(v["food"].sum()))
+               single=dict({k: dict(steady_h=steady(v["h"]), peak_h=float(v["h"].max()),
+                                    total_food_300=float(v["food"][:300].sum()), total_food_400=float(v["food"].sum()))
                             for k, v in single.items()}),
+               variant_table_setpoint_0={k: dict(steady_h=steady(v["h"]), peak_h=float(v["h"].max()))
+                                         for k, v in table_sp.items()},
                multi=dict(steady_h=steady(multi["h"]), p_hyper_last100=steady(multi["choice"][:, 0]),
                           p_normal_last100=steady(multi["choice"][:, 1]), p_nothing_last100=steady(multi["choice"][:, 2])),
                analytic_effective_setpoint_shift=P["T"] / (2 * P["food"]))

@@ -5,9 +5,10 @@ the "risky" one gives 8 units with probability 0.25. Every trial the agent stays
 compartment and spends 2 units, so the internal state stays near its initial value (= setpoint 0).
 The outcome is that of the compartment the agent ends up in (Figure 5B MDP, authors' "CPP version.py").
 
-Parameters from the authors' script: alpha = 0.25, gamma = 0.8, softmax temperature 10, n = 4,
-m = 2, random initial compartment. The script runs a single agent for 30 trials; we run 2000
-agents for 150 trials and report the 30-trial value as well.
+Parameters from the authors' script, identical to the article's source-data table: alpha = 0.25,
+gamma = 0.8, softmax temperature 10, n = 4, m = 2, setpoint 0, initial state 0, random initial
+compartment. The public script runs a single agent for 30 trials; the published figure shows 300
+trials, so we run 2000 agents for 300 trials.
 
 Control (not in the paper): the same agent with a risk-neutral reward r = K - expenditure
 (classical RL, no homeostatic drive) — it should show no preference.
@@ -19,7 +20,7 @@ import numpy as np
 from hrrl import drive_reduction, rng_for, save_json, figures_path, style, panel_label, OKABE_ITO
 
 P = dict(small=2.0, risk=0.25, expenditure=2.0, setpoint=0.0, h0=0.0, n=4.0, m=2.0,
-         alpha=0.25, gamma=0.8, temperature=10.0, agents=2000, trials=150)
+         alpha=0.25, gamma=0.8, temperature=10.0, agents=2000, trials=300)
 
 
 def run(rng, homeostatic=True):

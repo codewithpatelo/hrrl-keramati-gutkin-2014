@@ -1,19 +1,20 @@
 """Figure 4 / Eqs. 6-9: behavioural properties of the drive function, checked numerically.
 
-For n > m > 1 and an internal state below the setpoint, with outcome K on dimension j:
+Eq. 1 is the m-th root of a sum of n-th powers, D(H) = (sum_i |h*_i - h_i|^n)^(1/m). For n > m > 1 and an
+internal state below the setpoint, with outcome K on dimension j, the article states:
   Eq. 6  dr/dk_j > 0                       (bigger doses are more rewarding, while below setpoint)
   Eq. 7  dr/d|h*_j - h_j| > 0              (deprivation increases reward)
-  Eq. 8  dr/d|h*_i - h_i| > 0, i != j      (stated in the paper; see note)
+  Eq. 8  dr/d|h*_i - h_i| > 0, i != j      (printed sign)
   Eq. 9  d2r/dk_j^2 < 0                    (concavity -> risk aversion)
 
-Note on Eq. 8. The paper describes it as an *inhibitory* effect of irrelevant drives but writes the
-derivative with a positive sign. With the separable drive of Eq. 1, D = sum_i |h*_i - h_i|^(n/m),
-the reward r = D(H) - D(H + K) does not depend on h_i for i != j at all (the i-th terms cancel), so
-the derivative is exactly zero. We report this as a finding: Eq. 8 does not follow from Eq. 1 as
-written; it needs a non-separable drive, e.g. the Euclidean-type form (sum_i |h*_i - h_i|^n)^(1/m)
-(the form the authors' code PlotHomeoSpace.m uses for the two-dimensional schematic of Fig. 1). With
-that form the derivative is negative, i.e. irrelevant deprivation *inhibits* reward, as the text says:
-the sign printed in Eq. 8 is inconsistent with its own verbal statement. We check both forms.
+The text describes Eq. 8 as an *inhibitory* effect of irrelevant drives, i.e. a negative derivative.
+We check which sign Eq. 1 actually produces. Analytically, with y = h*_j - h_j - k_j > 0 and
+B = sum_{i != j} |h*_i - h_i|^n: dr/dk_j = (n/m) y^(n-1) (y^n + B)^(1/m - 1) > 0 (Eq. 6 holds);
+d2r/dk_j^2 has the sign of -[(n-1) B + (n/m - 1) y^n] < 0 (Eq. 9 holds); and
+dr/dB = (1/m) [(x^n + B)^(1/m-1) - (y^n + B)^(1/m-1)] < 0 because x > y and 1/m - 1 < 0, so the
+derivative of Eq. 8 is strictly negative: the printed sign is reversed. The finite differences below
+confirm it numerically. As a contrast we also evaluate an additive drive,
+sum_i |h*_i - h_i|^(n/m), with which irrelevant drives have no effect at all.
 """
 from __future__ import annotations
 
@@ -30,7 +31,7 @@ def D_nonseparable(H, sp, n, m):
     return np.sum(np.abs(sp - H) ** n, axis=-1) ** (1 / m)
 
 
-def check(Dfun, rng, n_samples=20000, eps=1e-5):
+def check(Dfun, rng, n_samples=20000):
     res = {"eq6": 0, "eq7": 0, "eq8": 0, "eq8_zero": 0, "eq8_negative": 0, "eq9": 0}
     for _ in range(n_samples):
         n = rng.uniform(1.5, 6)
@@ -41,6 +42,7 @@ def check(Dfun, rng, n_samples=20000, eps=1e-5):
         k = rng.uniform(0.01, 0.9) * dev[0]        # outcome on dimension 0, no overshoot
         K = np.array([k, 0.0])
         r = lambda H_, K_: Dfun(H_, sp, n, m) - Dfun(H_ + K_, sp, n, m)
+        eps = 1e-4 * min(k, dev.min())
         d6 = (r(H, K + [eps, 0]) - r(H, K - [eps, 0])) / (2 * eps)
         d7 = (r(H - [eps, 0], K) - r(H + [eps, 0], K)) / (2 * eps)      # more deprivation on j
         d8 = (r(H - [0, eps], K) - r(H + [0, eps], K)) / (2 * eps)      # more deprivation on i != j
@@ -58,7 +60,7 @@ def check(Dfun, rng, n_samples=20000, eps=1e-5):
 
 def main():
     rng = rng_for("fig4")
-    out = {"separable_Eq1": check(D_separable, rng), "nonseparable": check(D_nonseparable, rng)}
+    out = {"Eq1_mth_root_of_sum": check(D_nonseparable, rng), "additive_contrast": check(D_separable, rng)}
     save_json("fig04_drive_properties.json", out)
     for k, v in out.items():
         print(k, {kk: round(vv, 4) for kk, vv in v.items()})

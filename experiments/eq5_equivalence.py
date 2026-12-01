@@ -11,19 +11,23 @@ We check it three ways:
      every policy (not only trajectories that end at H*), so the optimal policies coincide.
      Verified with exact policy evaluation and value iteration.
   3. gamma = 1: the counter-example behind "Normative role of temporal discounting".
+  4. Hyperbolic discounting. The article states that its results "hold for any form of temporal
+     discounting (e.g., exponential, hyperbolic)". The identity S5 factors a constant ratio gamma between
+     consecutive weights, which only exponential discounting has (as does potential-based shaping), so we
+     test whether argmax SDR = argmin SDD survives f(t) = 1/(1 + k t).
 """
 from __future__ import annotations
 
 import numpy as np
 
-from hrrl import drive, drive_reduction, rng_for, save_json, figures_path, style, panel_label, OKABE_ITO
+from hrrl import drive, drive_nd, drive_reduction, rng_for, save_json, figures_path, style, panel_label, OKABE_ITO
 
 N_M = (4.0, 3.0)  # (n, m) as in Fig. 6
 
 
 def D(H, setpoint):
-    # multi-dimensional drive, Eq. 1
-    return np.sum(np.abs(setpoint - H) ** (N_M[0] / N_M[1]), axis=-1)
+    # multi-dimensional drive, Eq. 1: m-th root of the sum of n-th powers
+    return drive_nd(H, setpoint, *N_M)
 
 
 def random_trajectory(rng, dim, setpoint):
@@ -145,13 +149,37 @@ def part3():
     return res, direct, detour
 
 
+def part4(rng, k=1.0, sets=2000, per_set=20):
+    """Same check as part 1 (argmax SDR == argmin SDD among trajectories sharing H_0 and ending at H*),
+    with exponential weights gamma^t and with hyperbolic weights 1/(1 + k t)."""
+    out = {}
+    for name, f in (("exponential_0.9", lambda t: 0.9 ** t), (f"hyperbolic_k{k:g}", lambda t: 1.0 / (1.0 + k * t))):
+        agree = 0
+        for _ in range(sets):
+            sp = np.zeros(1)
+            H0 = rng.uniform(-30, 30, 1)
+            vals = []
+            for _ in range(per_set):
+                H = random_trajectory(rng, 1, sp)
+                H[0] = H0
+                d = D(H, sp)
+                w = f(np.arange(len(H) - 1))
+                vals.append((np.sum(w * (d[:-1] - d[1:])), np.sum(w * d[1:])))
+            v = np.array(vals)
+            agree += int(np.argmax(v[:, 0]) == np.argmin(v[:, 1]))
+        out[name] = agree / sets
+    return out
+
+
 def main():
     rng = rng_for("eq5")
     r1, scatter = part1(rng)
     r2 = part2(rng)
     r3, direct, detour = part3()
+    r4 = part4(rng_for("eq5:hyperbolic"))
     save_json("eq5_equivalence.json", {"trajectory_identity_S5_max_rel_err": r1,
-                                       "mdp_infinite_horizon": r2, "gamma1_counterexample": r3})
+                                       "mdp_infinite_horizon": r2, "gamma1_counterexample": r3,
+                                       "argmax_SDR_equals_argmin_SDD_by_discounting": r4})
 
     plt = style()
     fig, ax = plt.subplots(1, 3, figsize=(11, 3.2))
@@ -190,6 +218,7 @@ def main():
     print("S5 identity max rel err:", {k: f"{v:.1e}" if isinstance(v, float) and k.startswith('dim') else v for k, v in r1.items()})
     print("MDP:", {k: (f"{v['identity_max_rel_err_random_policies']:.1e}", v["optimal_policies_identical"]) for k, v in r2.items()})
     print("gamma=1 counterexample:", r3)
+    print("agreement by discounting form:", r4)
 
 
 if __name__ == "__main__":

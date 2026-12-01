@@ -17,15 +17,13 @@
 \setlist{nosep,leftmargin=*}
 
 \newtheorem{proposicion}{Proposición}
-\theoremstyle{remark}
-\newtheorem*{observacion}{Observación}
 
 \newcommand{\SDR}{\mathrm{SDR}}
 \newcommand{\SDD}{\mathrm{SDD}}
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\repo}{\url{https://github.com/codewithpatelo/hrrl-keramati-gutkin-2014}}
 
-\title{\textbf{Buscar recompensa es buscar equilibrio}\\[4pt]
+\title{\textbf{Cuando buscar la recompensa es encontrar el equilibrio}\\[4pt]
 \large Replicación y auditoría de \emph{Homeostatic reinforcement learning for integrating reward collection and physiological stability} (Keramati y Gutkin, eLife, 2014)}
 \author{Patricio Julián Gerpe\\[2pt]
 \small Monografía final, Aprendizaje por Refuerzo (Prof. Dr. Ing. César Caiafa)\\
@@ -36,70 +34,69 @@
 \maketitle
 
 \begin{abstract}
-\noindent En aprendizaje por refuerzo la recompensa viene dada por el ambiente; en fisiología, los organismos actúan para mantener sus variables internas cerca de un punto de equilibrio. Keramati y Gutkin unen ambas tradiciones definiendo la recompensa como la reducción de una necesidad, la distancia del estado interno a su punto de equilibrio, y prueban que, con descuento, maximizar recompensa equivale a minimizar el desvío fisiológico. Replicamos el artículo completo con una implementación propia en Python, verificamos el teorema y reproducimos sus ocho figuras de resultados. Contrastamos cada resultado con las salidas y los datos experimentales que los autores dejaron en su código. La identidad central se cumple a precisión de máquina (error relativo $<10^{-13}$) y las políticas óptimas por recompensa y por desvío coinciden en un MDP estocástico para todo $\gamma<1$. La respuesta anticipatoria al etanol correlaciona $r=0{,}95$ con los datos de Mansfield y Cunningham, y la sobreingesta simulada se desplaza 12,4 unidades frente a 12,5 predichas analíticamente. Mostramos además que la recompensa de Keramati es un modelado de recompensa basado en potencial más un costo por desvío, lo que da una prueba más corta y más general del teorema y explica por qué el descuento es necesario. La auditoría encontró que el ``desvío máximo de 61'' corresponde a $10^3$ agentes y no a los $10^5$ del texto, que el signo de la Ec.~8 contradice su propio enunciado y que la frontera de la Fig.~6 es un efecto del aprendizaje, no del óptimo. El código y las instrucciones para replicar están en \repo.
+\noindent En aprendizaje por refuerzo la recompensa viene dada por el ambiente, mientras que en fisiología los organismos actúan para mantener sus variables internas cerca de un punto de equilibrio. Keramati y Gutkin unen ambas tradiciones al definir la recompensa como la reducción del impulso (\emph{drive}), la distancia del estado interno a su punto de equilibrio, y prueban que, con descuento, maximizar la recompensa equivale a minimizar el desvío fisiológico. Replicamos el artículo completo con una implementación propia en Python y contrastamos cada resultado con las figuras publicadas, las tablas de parámetros y el código de los autores. La identidad central se cumple a precisión de máquina (error relativo $<10^{-13}$), la respuesta anticipatoria al etanol correlaciona $r=0{,}95$ con los datos experimentales y la sobreingesta simulada se desplaza 12,2 unidades frente a 12,5 predichas analíticamente. Mostramos, además, que la recompensa de Keramati es un modelado de recompensa basado en potencial más un costo por desvío, lo que generaliza el teorema y explica por qué el descuento es necesario. Por último, la auditoría encontró que el ``desvío máximo de 61'' corresponde a $10^3$ agentes y no a los $10^5$ del texto, que el signo de la Ec.~8 contradice su propio enunciado, que la frontera de la Fig.~6 surge del aprendizaje y no del óptimo, que la equivalencia solo vale con descuento exponencial y que tablas, texto y figuras provienen de versiones distintas del código. El código para replicar está en \repo.
 \end{abstract}
 
 \section{Introducción}
 
-¿Por qué actúa un agente? En el aprendizaje por refuerzo (AxR) la respuesta parece obvia: para maximizar la recompensa acumulada a largo plazo~\citep{sutton2018}. Pero esa respuesta traslada la pregunta en vez de contestarla. ¿De dónde sale la recompensa? En el formalismo estándar viene dada: la emite el ambiente, la define el diseñador, es un dato del problema. Un animal no recibe puntos por comer; come porque tiene hambre, y deja de comer cuando ya no la tiene. La misma comida que hoy es valiosa, mañana, saciado, no vale nada.
+¿Por qué actúa un agente? En el aprendizaje por refuerzo (AxR) la respuesta parece obvia: para maximizar la recompensa acumulada a largo plazo~\citep{sutton2018}. Sin embargo, esa respuesta traslada la pregunta en lugar de contestarla, porque deja abierto de dónde sale la recompensa. En el formalismo estándar la recompensa viene dada: la emite el ambiente, la define el diseñador, es un dato del problema. Un animal, en cambio, no recibe puntos por comer; come porque tiene hambre y deja de comer cuando ya no la tiene, de modo que la misma comida que hoy es valiosa mañana, saciado, no vale nada.
 
-La fisiología tiene su propia respuesta. Desde Cannon~\citep{cannon1929}, la homeostasis describe cómo los organismos mantienen variables como la temperatura, la glucosa o la osmolaridad dentro de rangos viables mediante retroalimentación negativa. Hull~\citep{hull1943} llevó la idea a la conducta con la teoría de la reducción del impulso (\emph{drive reduction}): es reforzante lo que reduce una necesidad. Esa teoría dominó la psicología de los años cuarenta y cincuenta y después cayó por fenómenos que no podía explicar. Los animales responden de forma anticipatoria, antes de que exista el déficit. Los reforzadores secundarios, como una luz que predice comida, adquieren valor sin reducir nada. Y la comida inyectada por vía intravenosa reduce la necesidad pero no refuerza.
+La fisiología, por su parte, tiene su propia respuesta. Desde Cannon~\citep{cannon1929}, la homeostasis describe cómo los organismos mantienen variables como la temperatura, la glucosa o la osmolaridad dentro de rangos viables mediante retroalimentación negativa. Hull~\citep{hull1943} llevó esa idea a la conducta con la teoría de la reducción del impulso (\emph{drive reduction}), según la cual es reforzante lo que reduce un impulso. La teoría dominó la psicología de los años cuarenta y cincuenta, pero terminó abandonada por tres fenómenos que no podía explicar. Por un lado, los animales responden de forma anticipatoria, antes de que exista el déficit. Por otro, los reforzadores secundarios, como una luz que predice comida, adquieren valor sin reducir nada. Y, por último, la comida inyectada por vía intravenosa reduce la necesidad fisiológica pero no refuerza la conducta.
 
-Keramati y Gutkin~\citep{keramati2014} proponen que el problema no estaba en la idea sino en que le faltaba una teoría del aprendizaje. Si la recompensa se \emph{define} como reducción de la necesidad y se le entrega a un algoritmo de AxR, la homeostasis deja de ser un controlador reflejo y pasa a ser algo que se aprende, se anticipa y se transfiere a estímulos predictivos. Su resultado central es normativo: con descuento temporal, la política que maximiza recompensa es la misma que minimiza el desvío fisiológico. Buscar recompensa \emph{es} buscar equilibrio.
+Keramati y Gutkin~\citep{keramati2014} sostienen que el problema no estaba en la idea de Hull sino en que le faltaba una teoría del aprendizaje. Si la recompensa se \emph{define} como reducción del impulso y se le entrega a un algoritmo de AxR, la homeostasis deja de ser un controlador reflejo y pasa a ser algo que se aprende, se anticipa y se transfiere a estímulos predictivos. Su resultado central, además, es normativo: con descuento temporal, la política que maximiza la recompensa es la misma que minimiza el desvío fisiológico. Dicho de otro modo, buscar la recompensa es encontrar el equilibrio.
 
-Esta monografía hace tres cosas. Primero, presenta el problema y el modelo, y los conecta con la teoría de la materia: procesos de decisión de Markov, programación dinámica, diferencias temporales, exploración softmax y planificación con modelo (Secciones~\ref{sec:problema} y~\ref{sec:teoria}). Segundo, replica el artículo completo con una implementación propia y verificable (Secciones~\ref{sec:impl} y~\ref{sec:resultados}). Tercero, audita lo replicado: dónde el texto, el código de los autores y los resultados coinciden y dónde no (Sección~\ref{sec:discusion}).
-
-Las contribuciones son cuatro:
+Esta monografía presenta el problema y lo conecta con la teoría de la materia (Secciones~\ref{sec:problema} y~\ref{sec:teoria}), replica el artículo completo (Secciones~\ref{sec:impl} y~\ref{sec:resultados}) y audita lo replicado (Sección~\ref{sec:discusion}). De ese recorrido salen cuatro contribuciones:
 \begin{enumerate}
-\item Una replicación independiente del teorema y de las ocho figuras de resultados (3, 5, 6 con sus seis suplementos, 8, 9, 10, 11 y 12), contrastada con datos experimentales y con las salidas originales de los autores.
-\item Una lectura del teorema como \emph{modelado de recompensa basado en potencial}~\citep{ng1999}, que lo prueba en dos líneas, lo extiende a MDP estocásticos de horizonte infinito sin la restricción de terminar en el punto de equilibrio y explica por qué falla con $\gamma=1$.
-\item Tres hallazgos de auditoría que cambian cómo leer el artículo: el origen del ``61'' de la Fig.~6, el signo de la Ec.~8 y la naturaleza de la frontera de la Fig.~6.
-\item Un repositorio público en el que cada número de este informe se regenera con un comando, en minutos y sin GPU.
+\item una replicación independiente del teorema y de las ocho figuras de resultados (3, 5, 6 con sus suplementos, 8, 9, 10, 11 y 12);
+\item una lectura del teorema como \emph{modelado de recompensa basado en potencial}~\citep{ng1999}, que lo generaliza y explica por qué falla con $\gamma=1$;
+\item una auditoría que identifica qué afirmaciones del texto no se sostienen y por qué;
+\item un repositorio público que regenera cada número del informe con un comando.
 \end{enumerate}
 
-\noindent Para no confundir numeraciones, cuando decimos ``Fig.~6'' nos referimos a la figura del artículo, y nuestras réplicas llevan su mismo número con el prefijo R (Fig.~R6). Todas las figuras de este informe las generó el repositorio, con la paleta de Okabe e Ito, apta para daltonismo.
+\noindent Para no confundir numeraciones, ``Fig.~6'' designa siempre la figura del artículo, mientras que nuestras réplicas llevan su mismo número con el prefijo R (Fig.~R6). Todas las figuras de este informe las generó el repositorio, con la paleta de Okabe e Ito, apta para daltonismo.
 
 \section{El problema que aborda el artículo}
 \label{sec:problema}
 
 \subsection{Dos tradiciones que no se hablaban}
 
-El AxR y la regulación homeostática (RH) explican partes distintas de la conducta motivada. El AxR explica cómo un animal aprende qué acciones llevan a la comida, pero trata la recompensa como un escalar externo e invariante: el mismo bocado vale lo mismo con hambre o saciado. La RH explica por qué el animal deja de comer al saciarse, pero no cómo aprende qué hacer para comer, ni por qué responde antes de tener hambre. Cada una deja sin explicar lo que la otra sí explica. El artículo busca un único marco en el que ambas aparezcan como caras del mismo mecanismo.
+El AxR y la regulación homeostática (RH) explican partes distintas de la conducta motivada. Por un lado, el AxR explica cómo un animal aprende qué acciones llevan a la comida, pero trata la recompensa como un escalar externo e invariante, de modo que el mismo bocado vale lo mismo con hambre o saciado. Por otro lado, la RH explica por qué el animal deja de comer al saciarse, pero no cómo aprende qué hacer para comer ni por qué responde antes de tener hambre. Así, cada tradición deja sin explicar justo lo que la otra explica, y el artículo busca un único marco en el que ambas aparezcan como caras del mismo mecanismo.
 
-\subsection{Espacio homeostático, necesidad y recompensa}
+\subsection{Espacio homeostático, impulso y recompensa}
 
-Sea $H_t=(h_{1,t},\dots,h_{N,t})$ el estado interno del animal en un \emph{espacio homeostático} de $N$ dimensiones (glucosa, temperatura, etc.) y $H^*$ su punto de equilibrio. La \emph{necesidad} (\emph{drive}) es una distancia de $H_t$ a $H^*$:
+Sea $H_t=(h_{1,t},\dots,h_{N,t})$ el estado interno del animal en un \emph{espacio homeostático} de $N$ dimensiones (glucosa, temperatura, etc.) y sea $H^*$ su punto de equilibrio. El artículo define el \emph{impulso} (\emph{drive}) como una distancia de $H_t$ a $H^*$:
 \begin{equation}
-D(H_t)=\sum_{i=1}^{N}\left|h_i^*-h_{i,t}\right|^{n/m},
+D(H_t)=\Bigl(\sum_{i=1}^{N}\left|h_i^*-h_{i,t}\right|^{n}\Bigr)^{1/m},
 \label{eq:drive}
 \end{equation}
-con $n$ y $m$ parámetros libres que controlan la no linealidad. Cuando una acción entrega un resultado $K_t$ (por ejemplo, gramos de glucosa), el estado pasa a $H_{t+1}=H_t+K_t$ y la recompensa es la reducción de la necesidad:
+donde $n$ y $m$ son parámetros libres que controlan la no linealidad; en una dimensión, $D=|h^*-h|^{n/m}$, que es el caso de casi todas las simulaciones. Conviene notar que el artículo distingue el impulso, una magnitud motivacional, de la necesidad fisiológica que lo origina, y en este informe respetamos esa distinción. Cuando una acción entrega un resultado $K_t$ (por ejemplo, gramos de glucosa), el estado pasa a $H_{t+1}=H_t+K_t$ y la recompensa es la reducción del impulso:
 \begin{equation}
 r(H_t,K_t)=D(H_t)-D(H_t+K_t).
 \label{eq:reward}
 \end{equation}
-Tres rasgos de esta definición importan. Primero, la recompensa depende del estado interno: el mismo $K_t$ vale más cuanto mayor es la privación y se vuelve negativo si sobrepasa el punto de equilibrio. Segundo, para $n>m>1$ la recompensa es cóncava en la dosis, y la concavidad implica aversión al riesgo (Ec.~9 del artículo). Tercero, el animal no observa $K_t$ directamente sino una estimación sensorial $\hat K_t$, basada en el sabor o el olor, y aprende con $r(H_t,\hat K_t)$ mientras su estado evoluciona con el $K_t$ real (Ec.~10). Esa separación entre lo que refuerza (lo sensado) y lo que sacia (lo ingerido) es la que permite explicar por qué el agua intragástrica sacia sin reforzar.
+
+De esta definición se siguen tres rasgos importantes. En primer lugar, la recompensa depende del estado interno: el mismo $K_t$ vale más cuanto mayor es la privación y se vuelve negativo si sobrepasa el punto de equilibrio. En segundo lugar, para $n>m>1$ la recompensa es cóncava en la dosis, y esa concavidad implica aversión al riesgo (Ec.~9 del artículo). En tercer lugar, el animal no observa $K_t$ directamente sino una estimación sensorial $\hat K_t$, basada en el sabor o el olor, y aprende con $r(H_t,\hat K_t)$ mientras su estado evoluciona con el $K_t$ real (Ec.~10). Esta separación entre lo que refuerza, que es lo sensado, y lo que sacia, que es lo ingerido, permite explicar por qué el agua intragástrica sacia sin reforzar.
 
 \subsection{La afirmación central}
 
-Dada una trayectoria que parte de $H_0$, el artículo define la suma descontada de recompensas y la suma descontada de necesidades:
+Para una trayectoria que parte de $H_0$, el artículo define la suma descontada de recompensas y la suma descontada de impulsos:
 \begin{equation}
 \SDR=\sum_{t=0}^{w-1}\gamma^t\bigl(D(H_t)-D(H_{t+1})\bigr),\qquad
 \SDD=\sum_{t=0}^{w-1}\gamma^t D(H_{t+1}),
 \label{eq:sdr_sdd}
 \end{equation}
-y prueba (Ec.~5 y S1--S5) que, entre todas las trayectorias que terminan en $H^*$, la que maximiza $\SDR$ es la que minimiza $\SDD$ siempre que $\gamma<1$. La prueba es una suma telescópica: $\SDR=D(H_0)+(\gamma-1)\,\SDD$. Como $D(H_0)$ es fijo y $\gamma-1<0$, maximizar uno es minimizar el otro. Con $\gamma=1$ la identidad degenera en $\SDR=D(H_0)-D(H_w)$: todas las trayectorias con los mismos extremos valen lo mismo, incluida la que atraviesa desvíos letales. El descuento deja de ser una conveniencia matemática y pasa a ser una condición de supervivencia.
+y prueba (Ec.~5 y S1--S5) que, entre todas las trayectorias que terminan en $H^*$, la que maximiza $\SDR$ es la que minimiza $\SDD$ siempre que $\gamma<1$. La prueba descansa en una suma telescópica, $\SDR=D(H_0)+(\gamma-1)\,\SDD$: como $D(H_0)$ es fijo y $\gamma-1<0$, maximizar un término equivale a minimizar el otro. Con $\gamma=1$, en cambio, la identidad degenera en $\SDR=D(H_0)-D(H_w)$, de modo que todas las trayectorias con los mismos extremos valen lo mismo, incluida la que atraviesa desvíos letales. El descuento, entonces, deja de ser una conveniencia matemática y pasa a ser una condición de supervivencia.
 
 \section{Conexión con la teoría de la materia}
 \label{sec:teoria}
 
 \subsection{Un MDP con estado interno (Unidad 3)}
 
-El artículo no introduce un algoritmo nuevo de AxR. Lo que cambia es el MDP: el estado relevante pasa a ser el par $(s_t,H_t)$, estado externo y estado interno, y la recompensa deja de ser una función fija $r(s,a)$ para depender de $H_t$ y del resultado $K_t$. Si el agente representa $H_t$ en su estado, como en la Fig.~6, donde la tabla $Q$ se indexa por el estado interno, el problema sigue siendo un MDP estándar y valen todas las garantías de la materia. Si no lo representa, como en las Figs.~5 y 10, donde la tabla $Q$ se indexa solo por el compartimento o por la acción, la misma acción rinde recompensas distintas según el estado interno no observado. Para el aprendiz, el problema es entonces un bandido \emph{no estacionario} (Unidad 2). Esas simulaciones usan un paso de aprendizaje constante $\alpha$, que es justamente la receta de Sutton y Barto para seguir objetivos que cambian (\S2.5 de~\citep{sutton2018}).
+El artículo no introduce un algoritmo nuevo de AxR; lo que cambia es el MDP. El estado relevante pasa a ser el par $(s_t,H_t)$, formado por el estado externo y el interno, y la recompensa deja de ser una función fija $r(s,a)$ para depender de $H_t$ y del resultado $K_t$. Si el agente representa $H_t$ en su estado, como en la Fig.~6, donde la tabla $Q$ se indexa por el estado interno, el problema sigue siendo un MDP estándar y valen todas las garantías vistas en la materia. Si no lo representa, como en las Figs.~5 y 10, donde la tabla $Q$ se indexa solo por el compartimento o por la acción, la misma acción rinde recompensas distintas según un estado interno que el agente no observa. Para el aprendiz, por lo tanto, el problema es un bandido \emph{no estacionario} (Unidad 2), y no es casual que esas simulaciones usen un paso de aprendizaje constante $\alpha$, que es justamente la receta de Sutton y Barto para seguir objetivos que cambian (\S2.5 de~\citep{sutton2018}).
 
 \subsection{El teorema como modelado de recompensa basado en potencial}
 
-Ng, Harada y Russell~\citep{ng1999} mostraron que sumar a la recompensa un término $F(s,s')=\gamma\Phi(s')-\Phi(s)$, para cualquier función potencial $\Phi$, no cambia la política óptima. Si tomamos el estado interno como parte del estado y $\Phi=-D$, la recompensa de Keramati se descompone así:
+Ng, Harada y Russell~\citep{ng1999} mostraron que sumar a la recompensa un término $F(s,s')=\gamma\Phi(s')-\Phi(s)$, para cualquier función potencial $\Phi$, no cambia la política óptima. Si incluimos el estado interno en el estado y tomamos $\Phi=-D$, la recompensa de Keramati se descompone así:
 \begin{equation}
 \underbrace{D(H_t)-D(H_{t+1})}_{r_t}\;=\;\underbrace{\bigl[\gamma\Phi(H_{t+1})-\Phi(H_t)\bigr]}_{\text{modelado basado en potencial}}\;\underbrace{-\,(1-\gamma)\,D(H_{t+1})}_{\text{costo por desvío}}.
 \label{eq:shaping}
@@ -113,49 +110,41 @@ V^\pi_r(s)=D(H_0)-(1-\gamma)\,V^\pi_D(s),\qquad V^\pi_D(s)=\E_\pi\Bigl[\textstyl
 En consecuencia, $\arg\max_\pi V^\pi_r=\arg\min_\pi V^\pi_D$.
 \end{proposicion}
 
-\noindent La prueba es el teorema de Ng y colaboradores aplicado a~\eqref{eq:shaping}: el término de potencial suma $-\Phi(s_0)=D(H_0)$ al valor de toda política y el resto es $-(1-\gamma)$ veces el desvío descontado. Esta lectura aporta tres cosas que la prueba original no da. (i) No hace falta restringirse a trayectorias que terminan en $H^*$: vale en esperanza, para políticas estocásticas, en horizonte infinito. (ii) Explica el papel del descuento de un vistazo: con $\gamma=1$ el costo por desvío se anula y la recompensa queda como puro término de potencial, que por construcción no prefiere ninguna política. (iii) Ubica el artículo dentro de una herramienta conocida de la materia, el diseño de recompensas: la recompensa homeostática es un modelado de recompensa que \emph{casualmente} conserva el objetivo fisiológico. Esa conservación depende de que $\hat K_t=K_t$. Si la estimación sensorial está sesgada, como con los alimentos hiperpalatables (Sección~\ref{sec:overeating}), la equivalencia se rompe.
+\noindent La prueba es el teorema de Ng y colaboradores aplicado a~\eqref{eq:shaping}: el término de potencial suma $-\Phi(s_0)=D(H_0)$ al valor de toda política, mientras que el resto es $-(1-\gamma)$ veces el desvío descontado. Esta lectura aporta tres cosas que la prueba original no da. En primer lugar, no exige restringirse a trayectorias que terminan en $H^*$, ya que vale en esperanza, para políticas estocásticas y en horizonte infinito. En segundo lugar, explica de un vistazo el papel del descuento: con $\gamma=1$ el costo por desvío se anula y la recompensa queda como puro término de potencial, que por construcción no prefiere ninguna política. Por último, ubica el artículo dentro del diseño de recompensas, un tema de la materia: la recompensa homeostática resulta ser un modelado de recompensa que conserva el objetivo fisiológico. Esa conservación, sin embargo, tiene dos condiciones. La primera es que $\hat K_t=K_t$: cuando la estimación sensorial está sesgada, como con los alimentos hiperpalatables (Sección~\ref{sec:overeating}), la equivalencia se rompe. La segunda es que el descuento sea exponencial, porque tanto la identidad S5 como el teorema de Ng factorizan una razón constante $\gamma$ entre pesos consecutivos. El artículo afirma que sus resultados valen ``para cualquier forma de descuento, por ejemplo hiperbólico'', pero con pesos $1/(1+t)$ la trayectoria de mayor recompensa coincide con la de menor desvío en solo el 53\,\% de 2000 conjuntos de trayectorias, frente al 100\,\% con descuento exponencial.
 
 \subsection{Algoritmos utilizados}
 
-Las simulaciones usan algoritmos que vimos en la materia:
-\begin{itemize}
-\item \textbf{Q-learning} (Unidad 6; \citep{watkins1992}) en las Figs.~3, 5, 6 y 10: $Q(s,a)\leftarrow Q(s,a)+\alpha\,[r+\gamma\max_{a'}Q(s',a')-Q(s,a)]$.
-\item \textbf{Selección softmax o Boltzmann} (Unidad 2) en todas las figuras: $\pi(a\mid s)\propto\exp(Q(s,a)/\tau)$. En el artículo la exploración aparece como $\beta$; según el script es temperatura ($\tau$) o temperatura inversa.
-\item \textbf{Planificación con modelo aprendido} (Unidad 7) en las Figs.~8, 9 y 12: el agente estima por promedio exponencial la probabilidad de transición, el resultado sensado de cada acción y su costo de esfuerzo, y valora cada acción con una búsqueda de un paso sobre ese modelo, al estilo de un Dyna sin repeticiones simuladas.
-\item \textbf{Evaluación de políticas e iteración de valor} (Unidad 4) para verificar el teorema en un MDP estocástico, con evaluación exacta mediante el sistema lineal $(I-\gamma P^\pi)V=r^\pi$.
-\end{itemize}
+Las simulaciones combinan algoritmos de la materia. Las Figs.~3, 5, 6 y 10 usan Q-learning (Unidad 6;~\citep{watkins1992}), $Q(s,a)\leftarrow Q(s,a)+\alpha\,[r+\gamma\max_{a'}Q(s',a')-Q(s,a)]$, y todas eligen acciones con un softmax $\pi(a\mid s)\propto\exp(Q(s,a)/\tau)$ (Unidad 2), donde el $\beta$ del artículo actúa, según el script, como temperatura o como temperatura inversa. Las Figs.~8, 9 y 12, en cambio, usan planificación con un modelo aprendido (Unidad 7): el agente estima por promedio exponencial el resultado sensado de cada acción y su costo, y valora las acciones con una búsqueda de un paso, como un Dyna sin repeticiones simuladas. Por último, para verificar el teorema usamos evaluación de políticas e iteración de valor (Unidad 4), con evaluación exacta mediante $(I-\gamma P^\pi)V=r^\pi$.
 
 \section{Implementación}
 \label{sec:impl}
 
 \subsection{Decisiones de diseño}
 
-\paragraph{Independencia.} Escribimos la implementación desde el texto del artículo. El código público de los autores (\href{https://github.com/mehdiKeramati/HomeoRL}{mehdiKeramati/HomeoRL}, Matlab y Python~2) lo usamos solo como fuente de parámetros y de protocolo, porque las tablas de parámetros del artículo están en archivos .docx que no pudimos descargar. No ejecutamos ese código. La validación externa la hacen las salidas gráficas que los autores dejaron en su repositorio y los datos experimentales que digitalizaron en sus scripts.
+\paragraph{Independencia.} Escribimos la implementación a partir del texto del artículo. Los parámetros salen de sus tablas de datos fuente (\emph{source data}), y los detalles de protocolo que esas tablas omiten, del código público de los autores (\href{https://github.com/mehdiKeramati/HomeoRL}{mehdiKeramati/HomeoRL}, en Matlab y Python~2), que leímos pero no ejecutamos. Cuando tabla y código no coinciden, decide la figura publicada: usamos el valor que la reproduce y reportamos el otro como variante. La validación externa la aportan, entonces, las figuras publicadas, los datos experimentales que los autores digitalizaron en sus scripts y las salidas gráficas que dejaron en su repositorio.
 
-\paragraph{Vectorización.} Cada experimento simula la población completa de agentes en paralelo con \texttt{numpy}: cada paso de tiempo actualiza las tablas $Q$ de todos los agentes con indexación avanzada. Así corremos los $10^5$ agentes que pide el texto de la Fig.~6, mientras el script público corre $10^3$. Para no almacenar tablas $Q$ infinitas, guardamos el intervalo $[-400,400]$ del estado interno y una aserción detiene la corrida si algún agente se acerca al borde. El truncamiento es, por lo tanto, exacto.
+\paragraph{Vectorización.} Cada experimento simula la población completa de agentes en paralelo con \texttt{numpy}, de modo que en cada paso de tiempo se actualizan las tablas $Q$ de todos los agentes mediante indexación avanzada. Gracias a eso corremos los $10^5$ agentes que pide el texto de la Fig.~6, mientras que el script público corre $10^3$. Para no almacenar tablas $Q$ infinitas guardamos el intervalo $[-400,400]$ del estado interno, y una aserción detiene la corrida si algún agente se acerca al borde, de manera que el truncamiento es exacto.
 
-\paragraph{Reproducibilidad.} Cada experimento obtiene una semilla propia derivada por SHA-256 de una semilla maestra. Dos corridas completas desde un directorio limpio produjeron archivos de resultados idénticos byte a byte. El paquete completo corre en unos 4 minutos en un núcleo de CPU.
+\paragraph{Reproducibilidad.} Cada experimento obtiene una semilla propia, derivada por SHA-256 de una semilla maestra. Así, dos corridas completas desde un directorio limpio produjeron archivos de resultados idénticos byte a byte, y el paquete completo corre en unos 4 minutos en un núcleo de CPU.
 
-\paragraph{Fidelidad declarada.} Cuando el código de los autores y el texto difieren, reproducimos el código, que es lo que generó las figuras publicadas, y lo informamos (Tabla~\ref{tab:discrepancias}). Cuando el texto pide algo que el script no hace, como 500 agentes en la Fig.~3 frente a 1 en el script, seguimos el texto.
+\paragraph{Fidelidad declarada.} Todas las diferencias entre texto, tablas y código quedan informadas en la Tabla~\ref{tab:discrepancias}. Cuando el texto pide algo que el script no hace, como 500 agentes en la Fig.~3 frente a 1 en el script, seguimos el texto.
 
-\subsection{Estructura del repositorio}
-
-El repositorio (\repo) separa el núcleo (\texttt{hrrl/core.py}: Ecs.~\ref{eq:drive} y~\ref{eq:reward}, softmax y paleta de colores) de los experimentos (\texttt{experiments/}), con un script por figura o afirmación y un \emph{docstring} que dice qué afirmación del artículo pone a prueba. Los parámetros de cada experimento están en la Tabla~\ref{tab:parametros}. Las instrucciones para replicar están en el Apéndice~\ref{app:repro}.
+\paragraph{Estructura.} El repositorio separa el núcleo (\texttt{hrrl/core.py}: Ecs.~\ref{eq:drive} y~\ref{eq:reward} y softmax) de los experimentos, con un script por afirmación del artículo (Tabla~\ref{tab:parametros} y Apéndice~\ref{app:repro}).
 
 \begin{table}[t]
 \centering\small
-\caption{Parámetros por experimento y su procedencia. A: código de los autores; T: texto del artículo; P: propios. $\tau$: temperatura del softmax; $\beta$: temperatura inversa.}
+\caption{Parámetros por experimento y su procedencia. T: tabla de datos fuente del artículo; A: código de los autores; P: propios. $\tau$: temperatura del softmax; $\beta$: temperatura inversa.}
 \label{tab:parametros}
 \begin{tabularx}{\linewidth}{@{}lXl@{}}
 \toprule
 Experimento & Parámetros & Fuente\\
 \midrule
-Fig.~6 y supl.~2--7 & $\alpha=0{,}4$, $\gamma=0{,}9$, $\beta=0{,}05$, $n=4$, $m=3$, $h_0=30$; un agente $10^6$ ensayos; $10^5$ agentes $\times$ 1500 ensayos & A, T\\
-Fig.~3 & $\alpha=0{,}2$, $\gamma=0{,}96$/min y $0{,}66$/h, $\tau=0{,}1$, $n=m=2$; 24+24+12+3 días; 500 agentes & A, T\\
-Fig.~5 & $\alpha=0{,}25$, $\gamma=0{,}8$, $\tau=10$, $n=4$, $m=2$; seguro 2 u.\ con $p=1$, riesgoso 8 u.\ con $p=0{,}25$; gasto 2/ensayo; 2000 agentes $\times$ 150 ensayos & A, P\\
-Figs.~8 y 9 & agua 1, pérdida 0,1/ensayo, costo de presión 10, equilibrio 50 (Fig.~9: 48 y 46), $n=4$, $m=3$, tasas 0,04, $\tau=5$; 100 agentes; sesiones de 1200 ensayos & A\\
-Fig.~10 & comida 4, gasto 1, equilibrio $-5$, $h_0=-50$, $n=4$, $m=2$, $\gamma=0{,}8$, $\tau=50$, $T=100$; $\alpha=0{,}7$ (200 corridas) y $0{,}25$ (2000 corridas) & A\\
-Fig.~12 & dosis 1 $\to$ 0,125, pérdida 0,02/ensayo (4 s), equilibrio 10, $n=4$, $m=2$, costo 0,01, tasa 0,3, $\tau=0{,}02$; 200 agentes & P\\
+Fig.~6 y supl.~2--7 & $\alpha=0{,}4$, $\gamma=0{,}9$, $\beta=0{,}05$, $n=4$, $m=3$, $h_0=30$; un agente $10^6$ ensayos; $10^5$ agentes $\times$ 1500 ensayos & T, A\\
+Fig.~3 & $\alpha=0{,}2$, $\gamma=0{,}96$/min y $0{,}66$/h, $\tau=0{,}1$, $n=m=2$ (T: $n=4$); 24+24+12+3 días; 500 agentes & T, A\\
+Fig.~5 & $\alpha=0{,}25$, $\gamma=0{,}8$, $\tau=10$, $n=4$, $m=2$; seguro 2 u.\ con $p=1$, riesgoso 8 u.\ con $p=0{,}25$; gasto 2/ensayo; 2000 agentes $\times$ 300 ensayos & T, A\\
+Figs.~8 y 9 & agua 1, pérdida 0,1/ensayo, costo de presión 10, equilibrio 50 (Fig.~9: 48 y 46), $n=4$, $m=3$, tasas 0,04, $\tau=5$; 100 agentes; sesiones de 1200 ensayos & T, A\\
+Fig.~10 & comida 4, gasto 1, equilibrio $-5$ (T: 0), $h_0=-50$, $n=4$, $m=2$, $\alpha=0{,}25$, $\gamma=0{,}8$, $\tau=50$, $T=100$; 400 ensayos; 2000 corridas & T, A\\
+Fig.~12 & 1\,g $=50$ u., dosis 1 $\to$ 0,125\,g, equilibrio 200, $h_0=0$, $n=4$, $m=3$, costo 3, tasa 0,4, $\tau=0{,}25$ (T); ensayos de 4\,s, pérdida 0,4/ensayo (P); 200 agentes & T, P\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -165,11 +154,11 @@ Fig.~12 & dosis 1 $\to$ 0,125, pérdida 0,02/ensayo (4 s), equilibrio 10, $n=4$,
 
 \subsection{¿Equivalen recompensa y equilibrio? El teorema, verificado}
 
-La Fig.~\ref{fig:eq5} pone a prueba la afirmación central de tres maneras. En 5000 trayectorias aleatorias que terminan en el punto de equilibrio, en espacios de una y tres dimensiones y con $\gamma\in\{0;0{,}5;0{,}9;0{,}99\}$, la identidad $\SDR=D(H_0)+(\gamma-1)\SDD$ se cumple con error relativo máximo de $8{,}5\times10^{-14}$. Entre 500 conjuntos de 50 trayectorias con el mismo origen, la de mayor recompensa fue siempre la de menor desvío.
+La Fig.~\ref{fig:eq5} pone a prueba la afirmación central de tres maneras. En primer lugar, en 5000 trayectorias aleatorias que terminan en el punto de equilibrio, en espacios de una y tres dimensiones y con $\gamma\in\{0;0{,}5;0{,}9;0{,}99\}$, la identidad $\SDR=D(H_0)+(\gamma-1)\SDD$ se cumple con un error relativo máximo de $7{,}1\times10^{-14}$; además, entre 500 conjuntos de 50 trayectorias con el mismo origen, la de mayor recompensa fue siempre la de menor desvío.
 
-¿Sobrevive el resultado fuera de las trayectorias que terminan en $H^*$? En un MDP estocástico de 61 estados, en el que con probabilidad 0,2 se ejecuta un movimiento al azar en lugar del elegido y una deriva metabólica independiente, la identidad de la Proposición vale para 200 políticas estocásticas al azar por cada $\gamma$, con error relativo $\le 7{,}9\times10^{-14}$. La iteración de valor da la misma política óptima por recompensa y por desvío para todo $\gamma\in\{0;0{,}3;0{,}6;0{,}9;0{,}95;0{,}99\}$.
+Ahora bien, ¿sobrevive el resultado fuera de las trayectorias que terminan en $H^*$? Para responderlo usamos un MDP estocástico de 61 estados en el que, con probabilidad 0,2, se ejecuta un movimiento al azar en lugar del elegido y que incluye una deriva metabólica independiente. Allí la identidad de la Proposición vale para 200 políticas estocásticas al azar por cada $\gamma$, con un error relativo $\le 7{,}9\times10^{-14}$, y la iteración de valor da la misma política óptima por recompensa y por desvío para todo $\gamma\in\{0;0{,}3;0{,}6;0{,}9;0{,}95;0{,}99\}$.
 
-¿Y con $\gamma=1$? Un camino directo de $h=10$ a $h=0$ y un desvío que sube hasta $h=40$ antes de bajar valen exactamente lo mismo: $\SDR=21{,}5$ en ambos, aunque el desvío acumula 56 veces más necesidad ($\SDD$ de 4588 frente a 82). Con $\gamma=0{,}9$ el desvío vale $-31{,}3$ y el camino directo $15{,}0$.
+¿Y qué ocurre con $\gamma=1$? Un camino directo de $h=10$ a $h=0$ y un desvío que sube hasta $h=40$ antes de bajar valen exactamente lo mismo ($\SDR=21{,}5$ en ambos), aunque el desvío acumula 56 veces más impulso ($\SDD$ de 4588 frente a 82). Con $\gamma=0{,}9$, en cambio, el desvío vale $-31{,}3$ y el camino directo $15{,}0$.
 
 \begin{figure}[t]
 \centering
@@ -181,25 +170,25 @@ La Fig.~\ref{fig:eq5} pone a prueba la afirmación central de tres maneras. En 5
 
 \subsection{Alejarse del abismo (Fig.~6)}
 
-¿Puede un agente que no sabe nada aprender a evitar estados letales sin visitarlos nunca? La Fig.~\ref{fig:fig6} reproduce el experimento: un agente parte de $h=30$ y en cada ensayo sube o baja una unidad. En $10^6$ ensayos visita solo el intervalo $[-32,33]$; el artículo afirma que nunca supera un desvío de 40. La función de valor aprendida, con forma de V, muestra el mecanismo: alejarse del punto de equilibrio aumenta la necesidad y es castigado de inmediato, así que el agente aprende a volver antes de explorar más lejos. En una población de $10^5$ agentes la media converge al punto de equilibrio (0,00 en los últimos 100 ensayos) y la desviación estándar a un nivel estable (6,93), como en el artículo.
+¿Puede un agente que no sabe nada aprender a evitar estados letales sin visitarlos nunca? La Fig.~\ref{fig:fig6} reproduce el experimento: un agente parte de $h=30$ y en cada ensayo sube o baja una unidad. En $10^6$ ensayos visita solo el intervalo $[-32,33]$, en línea con el artículo, que afirma que nunca supera un desvío de 40. La función de valor aprendida, con forma de V, deja ver el mecanismo: alejarse del punto de equilibrio aumenta el impulso y se castiga de inmediato, así que el agente aprende a volver antes de explorar más lejos. A su vez, en una población de $10^5$ agentes la media converge al punto de equilibrio (0,00 en los últimos 100 ensayos) y la desviación estándar a un nivel estable (6,93), igual que en el artículo.
 
-El texto agrega un número: ``el desvío máximo entre los $10^5$ agentes en los 1500 ensayos fue 61''. Nosotros obtuvimos 89 y 76 en dos réplicas con $10^5$ agentes. El script público usa $10^3$ agentes, así que medimos la distribución del máximo según el tamaño de la población. Con $10^3$ agentes la mediana en 30 réplicas es \emph{exactamente 61} (rango 55--67); con $10^4$ es 70 (68--75). El 61 del artículo corresponde casi con certeza a $10^3$ agentes. Más allá del número, lo importante es lo que implica: el máximo crece con el tamaño de la población, así que la ``frontera'' es una cola de la distribución que se vuelve más improbable, no un límite absoluto.
+El texto, sin embargo, agrega un número: ``el desvío máximo entre los $10^5$ agentes en los 1500 ensayos fue 61''. Nosotros obtuvimos 89 y 76 en dos réplicas con $10^5$ agentes. Dado que el script público usa $10^3$ agentes, medimos la distribución del máximo según el tamaño de la población: con $10^3$ agentes la mediana en 30 réplicas es \emph{exactamente 61} (rango 55--67), mientras que con $10^4$ es 70 (68--75). Todo indica, por lo tanto, que el 61 del artículo corresponde a $10^3$ agentes. Más importante que el número es lo que implica: como el máximo crece con el tamaño de la población, la ``frontera'' es una cola de la distribución que se vuelve cada vez más improbable y no un límite absoluto. Es lo esperable en teoría, ya que con exploración softmax y valores acotados la probabilidad de alejarse nunca es nula, de modo que la cadena de Markov inducida es irreducible y, con suficientes ensayos, cualquier desvío termina visitándose.
 
 \begin{figure}[t]
 \centering
 \renewcommand{\thefigure}{R6}
 \includegraphics[width=\linewidth]{fig/fig6.png}
-\caption{Réplica de la Fig.~6 del artículo y de su suplemento~2. \textbf{A}: visitas de un agente en $10^6$ ensayos. \textbf{B}: necesidad. \textbf{C, D}: valores $Q$ y preferencias aprendidas. \textbf{E, F}: media y desviación estándar de $10^5$ agentes. \textbf{Conclusión:} el agente aprende a volver al equilibrio sin visitar desvíos extremos; el máximo poblacional crece con el número de agentes.}
+\caption{Réplica de la Fig.~6 del artículo y de su suplemento~2. \textbf{A}: visitas de un agente en $10^6$ ensayos. \textbf{B}: impulso. \textbf{C, D}: valores $Q$ y preferencias aprendidas. \textbf{E, F}: media y desviación estándar de $10^5$ agentes. \textbf{Conclusión:} el agente aprende a volver al equilibrio sin visitar desvíos extremos, aunque el máximo poblacional crece con el número de agentes.}
 \label{fig:fig6}
 \end{figure}
 
-Los suplementos 3 a 7 cambian un parámetro por vez y la propiedad cualitativa se sostiene en todos: la media vuelve a 0 y la desviación estándar se estabiliza entre 6,1 y 16,9. El ancho de la ``frontera'', en cambio, depende mucho de la forma de la necesidad. Con $m=n=1$ (necesidad lineal) un agente llega a desvíos de 110 y la población a 142. ¿Necesita el agente descontar el futuro para no cruzar el abismo? Los suplementos 6 ($\gamma=0$) y 7 ($\gamma=1$) dicen que no: el agente miope llega a un máximo poblacional de 69 y el que no descuenta a 67, casi lo mismo que con $\gamma=0{,}9$. Volvemos sobre esto en la discusión.
+Los suplementos 3 a 7 cambian un parámetro por vez y en todos la media vuelve a 0, aunque el ancho de la ``frontera'' depende mucho de la forma del impulso: con $m=n=1$ un agente llega a desvíos de 110. Esto abre una pregunta: ¿necesita el agente descontar el futuro para no cruzar el abismo? Los suplementos 6 ($\gamma=0$) y 7 ($\gamma=1$) sugieren que no, porque el agente miope llega a un máximo poblacional de 69 y el que no descuenta a 67, casi lo mismo que con $\gamma=0{,}9$. Retomamos este punto en la discusión.
 
 \subsection{Respuesta anticipatoria (Fig.~3)}
 
-¿Puede un agente aprender a desviarse de su equilibrio \emph{a propósito} para compensar una perturbación que todavía no llegó? Es el fenómeno que la teoría clásica de Hull no podía explicar. En el experimento de Mansfield y Cunningham~\citep{mansfield1980} una señal precede a una inyección de etanol que produce hipotermia. Con los días, la caída de temperatura se atenúa, y si se omite el etanol la señal sola produce hipertermia. En la simulación, cada día el agente elige ante la señal entre iniciar una respuesta de tolerancia (producir calor) o no hacer nada, y el etanol llega una hora después.
+¿Puede un agente aprender a desviarse de su equilibrio \emph{a propósito} para compensar una perturbación que todavía no llegó? Es justamente el fenómeno que la teoría de Hull no podía explicar. En el experimento de Mansfield y Cunningham~\citep{mansfield1980}, una señal precede a una inyección de etanol que produce hipotermia en ratas. Con los días la caída de temperatura se atenúa y, si se omite el etanol, la señal sola produce hipertermia. En la simulación, cada día el agente elige ante la señal entre iniciar una respuesta de tolerancia (producir calor) o no hacer nada, y el etanol llega una hora después.
 
-La Fig.~\ref{fig:fig3} muestra que el agente aprende la tolerancia: su probabilidad pasa de 0,09 en el primer bloque de adquisición a 0,74 en el octavo. Reproduce también la hipertermia en la extinción y la recaída en la readquisición. La temperatura simulada en los diez bloques correlaciona $r=0{,}95$ con los datos experimentales (RMSE de 0,21\,°C). La mayor diferencia está en la extinción: el modelo predice entre 0,70 y 0,92\,°C de hipertermia y el experimento midió entre 0,29 y 0,62\,°C.
+La Fig.~\ref{fig:fig3} muestra que el agente aprende la tolerancia, ya que su probabilidad pasa de 0,09 en el primer bloque de adquisición a 0,74 en el octavo, y reproduce también la hipertermia en la extinción y la recaída en la readquisición. La curva coincide bloque a bloque con la Fig.~3C publicada y, en conjunto, la temperatura simulada en los diez bloques correlaciona $r=0{,}95$ con los datos experimentales (RMSE de 0,21\,°C). La mayor diferencia aparece en la extinción, donde el modelo predice entre 0,70 y 0,92\,°C de hipertermia mientras que el experimento midió entre 0,29 y 0,62\,°C.
 
 \begin{figure}[t]
 \centering
@@ -211,7 +200,7 @@ La Fig.~\ref{fig:fig3} muestra que el agente aprende la tolerancia: su probabili
 
 \subsection{Aversión al riesgo (Fig.~5)}
 
-Dos compartimentos dan la misma energía esperada: uno da 2 unidades siempre y el otro 8 unidades con probabilidad 0,25. Un agente con recompensa lineal no debería preferir ninguno. El agente homeostático pasa los últimos 50 ensayos en el compartimento riesgoso solo el 10\,\% del tiempo, mientras que un control con recompensa lineal, igual en todo lo demás, queda en el 50\,\% (Fig.~\ref{fig:fig5}). Con $n/m=2$, la necesidad es cuadrática y la recompensa cóncava en la dosis: muchos desvíos chicos duelen menos que pocos desvíos grandes. El estado interno medio queda en el equilibrio ($-0{,}3$), aunque su dispersión entre agentes crece con el tiempo, porque nada en la tarea lo devuelve activamente al punto de equilibrio.
+Dos compartimentos dan la misma energía esperada: uno da 2 unidades siempre y el otro, 8 unidades con probabilidad 0,25. Un agente con recompensa lineal no debería preferir ninguno; sin embargo, el agente homeostático pasa en el compartimento riesgoso solo el 5\,\% de los últimos 50 ensayos, igual que en la figura publicada, mientras que un control con recompensa lineal, igual en todo lo demás, queda en el 50\,\% (Fig.~\ref{fig:fig5}). La razón es que, con $n/m=2$, el impulso es cuadrático y la recompensa cóncava en la dosis, de modo que muchos desvíos chicos pesan menos que pocos desvíos grandes. El estado interno medio, por su parte, queda en el equilibrio ($-0{,}3$), aunque su dispersión entre agentes crece con el tiempo porque nada en la tarea lo devuelve activamente al punto de equilibrio.
 
 \begin{figure}[t]
 \centering
@@ -223,30 +212,30 @@ Dos compartimentos dan la misma energía esperada: uno da 2 unidades siempre y e
 
 \subsection{Reforzar no es saciar (Figs.~8 y 9)}
 
-En el experimento de McFarland~\citep{mcfarland1969}, animales sedientos aprenden a picotear una tecla verde para beber. Después la verde deja de dar agua y una amarilla nueva la entrega, por la boca en un grupo y por una fístula intragástrica en el otro. En el grupo oral, las respuestas a la amarilla suben y después bajan; en el grupo con fístula nunca suben. La Fig.~\ref{fig:fig8} reproduce ese patrón con el agente que planifica sobre un modelo aprendido. En el grupo oral, la tecla amarilla pasa de 18 a 29 y vuelve a 15 respuestas cada 5 minutos, mientras la verde cae de 26 a 16 y el estado interno llega al punto de equilibrio (50). En el grupo con fístula la amarilla queda plana, cerca de 15, porque el agua que no se siente no se refuerza.
+En el experimento de McFarland~\citep{mcfarland1969}, animales sedientos aprenden a picotear una tecla verde para beber. Luego la verde deja de dar agua y una tecla amarilla nueva la entrega, por la boca en un grupo y por una fístula intragástrica en el otro. Mientras que en el grupo oral las respuestas a la amarilla suben y después bajan, en el grupo con fístula nunca suben. La Fig.~\ref{fig:fig8} reproduce ese patrón con el agente que planifica sobre un modelo aprendido. En el grupo oral la tecla amarilla pasa de 18 a 29 y vuelve a 15 respuestas cada 5 minutos, a la vez que la verde cae de 26 a 16 y el estado interno llega al punto de equilibrio (50). En el grupo con fístula, en cambio, la amarilla queda plana, cerca de 15, porque el agua que no se siente no refuerza.
 
-¿Qué explica la subida y la bajada? Son dos procesos distintos. La subida es aprendizaje: crece la estimación del agua que entrega la amarilla (panel~C). La bajada es saciedad: la misma estimación se mantiene en 1, pero el estado interno se acerca al punto de equilibrio y la reducción de necesidad que promete beber se achica. El AxR clásico solo explica la subida; la RH clásica, solo la bajada.
+¿Qué explica la subida y la bajada? Se trata de dos procesos distintos. La subida es aprendizaje, ya que crece la estimación del agua que entrega la amarilla (panel~C). La bajada, en cambio, es saciedad: esa estimación se mantiene en 1, pero el estado interno se acerca al punto de equilibrio y la reducción de impulso que promete beber se achica. Así, el AxR clásico solo explica la subida y la RH clásica solo la bajada.
 
-El ajuste es cualitativo. Los datos de McFarland caen a 0 respuestas, pero el modelo se estanca en unas 15 cada 5 minutos. Ese piso lo produce la exploración softmax: con temperatura 5 y valores normalizados, presionar conserva siempre una probabilidad cercana al 10\,\%. La salida original de los autores muestra el mismo piso (\texttt{docs/authors\_output\_fig8.png} en el repositorio).
+Con todo, el ajuste es cualitativo: los datos de McFarland caen a 0 respuestas, mientras que el modelo se estanca en unas 15 cada 5 minutos, porque la exploración softmax conserva siempre una probabilidad cercana al 10\,\% de presionar. La figura publicada muestra el mismo piso; parte de lo que el modelo ``predice'', por lo tanto, lo pone la regla de exploración y no el impulso.
 
 \begin{figure}[t]
 \centering
 \renewcommand{\thefigure}{R8}
 \includegraphics[width=0.9\linewidth]{fig/fig8.png}
-\caption{Réplica de la Fig.~8 del artículo, fase de prueba en 100 agentes. \textbf{A, B}: respuestas cada 5 minutos, modelo (línea continua) y datos de McFarland (1969, línea a trazos). \textbf{C, D}: agua sensada esperada por tecla. \textbf{E, F}: estado interno. \textbf{Conclusión:} la subida es aprendizaje y la bajada es saciedad; sin sabor no hay refuerzo.}
+\caption{Réplica de la Fig.~8 del artículo (100 agentes). \textbf{A, B}: respuestas cada 5 minutos, modelo y datos de McFarland (a trazos). \textbf{C, D}: agua sensada esperada. \textbf{E, F}: estado interno. \textbf{Conclusión:} la subida es aprendizaje y la bajada es saciedad; sin sabor no hay refuerzo.}
 \label{fig:fig8}
 \end{figure}
 
-La Fig.~9 del artículo agrega una predicción: si la mitad del agua llega por fístula, el agente bebe la misma cantidad total pero tarda más en saciarse. Lo reproducimos. El grupo completamente oral bebió 169 unidades y el de mitad oral 171. El primero llegó a 1 unidad de su punto de equilibrio en 11,5 minutos y el segundo en 16,3. El código de los autores usa puntos de equilibrio distintos para cada grupo (48 y 46), algo que el texto no menciona, así que repetimos el experimento con 50 en ambos: 172 frente a 174 unidades y 12,4 frente a 17,8 minutos. La conclusión no cambia.
+La Fig.~9 del artículo agrega una predicción: si la mitad del agua llega por fístula, el agente bebe la misma cantidad total pero tarda más en saciarse. Nuestra réplica la confirma (169 frente a 171 unidades; 11,5 frente a 16,3 minutos hasta el equilibrio), y también con un punto de equilibrio común de 50, ya que el código usa 48 y 46 según el grupo sin que el texto lo mencione.
 
 \subsection{Sobreingesta de comida hiperpalatable (Fig.~10)}
 \label{sec:overeating}
 
-¿Qué pasa si el sabor miente? El artículo modela la comida hiperpalatable sumando a la recompensa un término $T>0$ que no depende de la necesidad: $r=D(H_t)-D(H_t+K_t)+T$. La Fig.~\ref{fig:fig10} lo reproduce. Partiendo de una privación profunda ($h_0=-50$, equilibrio $-5$), el agente con comida normal se estabiliza en 0,9 y el agente con comida hiperpalatable de igual valor calórico en 13,3, después de comer más en total (363 frente a 351 unidades en 300 ensayos). Con las dos comidas disponibles a la vez prefiere la hiperpalatable: 0,23 de probabilidad de elección frente a 0,02.
+¿Qué pasa si el sabor miente? El artículo modela la comida hiperpalatable sumando a la recompensa un término $T>0$ que no depende del impulso: $r=D(H_t)-D(H_t+K_t)+T$. La Fig.~\ref{fig:fig10} lo reproduce. Partiendo de una privación profunda ($h_0=-50$, equilibrio $-5$), el agente con comida normal se estabiliza en 1,0, mientras que el agente con comida hiperpalatable de igual valor calórico se estabiliza en 13,1 después de comer más en total (363 frente a 351 unidades en 300 ensayos, los mismos valores del panel publicado). Asimismo, con las dos comidas disponibles a la vez prefiere la hiperpalatable (0,23 de probabilidad de elección frente a 0,02).
 
-Para $n/m=2$ el artículo deriva (Ec.~S6) que $T$ equivale a correr el punto de equilibrio en $T/(2K)$. Con $T=100$ y $K=4$ eso predice un desplazamiento de 12,5 unidades. El desplazamiento simulado entre ambos grupos es 12,4. En términos del teorema: la Proposición exige que la recompensa sea exactamente la reducción de necesidad, y $T$ rompe esa exactitud, de modo que el agente maximiza una recompensa que ya no coincide con su equilibrio.
+Para $n/m=2$ el artículo deriva (Ec.~S6) que $T$ equivale a correr el punto de equilibrio en $T/(2K)$. Con $T=100$ y $K=4$, eso predice un desplazamiento de 12,5 unidades, y el desplazamiento simulado entre ambos grupos es 12,2. En términos del teorema, la Proposición exige que la recompensa sea exactamente la reducción del impulso; como $T$ rompe esa exactitud, el agente maximiza una recompensa que ya no coincide con su equilibrio.
 
-Un detalle que el artículo no comenta: con comida normal el estado estable no queda \emph{en} el punto de equilibrio sino 6 unidades por encima. Es otra vez la exploración softmax: con temperatura 50 el agente come con probabilidad no nula aun cuando comer lo aleja del equilibrio, y el estado estable se ubica donde esa exploración compensa el gasto metabólico. El mismo cálculo que da el desplazamiento de 12,5 predice este desvío de 5,9 unidades. La salida original de los autores lo muestra también.
+Hay, además, un detalle que el artículo no comenta: con comida normal el estado estable no queda \emph{en} el punto de equilibrio sino 6 unidades por encima. Otra vez la causa es la exploración softmax, ya que con temperatura 50 el agente come con probabilidad no nula aun cuando comer lo aleja del equilibrio, y el estado estable se ubica donde esa exploración compensa el gasto metabólico; de hecho, el mismo cálculo que da el desplazamiento de 12,5 predice este desvío de 5,9 unidades. ¿Por qué, entonces, la figura publicada parece converger al equilibrio? Porque la simulación usa un punto de equilibrio de $-5$, mientras que la tabla del artículo dice 0 y la figura dibuja la línea de referencia en 0: el desvío por exploración y el error en la línea se compensan casi exactamente.
 
 \begin{figure}[t]
 \centering
@@ -256,15 +245,15 @@ Un detalle que el artículo no comenta: con comida normal el estado estable no q
 \label{fig:fig10}
 \end{figure}
 
-\subsection{Propiedades de la necesidad (Ecs.~6 a 9)}
+\subsection{Propiedades del impulso (Ecs.~6 a 9)}
 
-El artículo afirma que, para $n>m>1$ y por debajo del punto de equilibrio, la recompensa crece con la dosis (Ec.~6), crece con la privación (Ec.~7), disminuye con la privación de \emph{otras} necesidades (Ec.~8, ``inhibición por necesidades irrelevantes'') y es cóncava en la dosis (Ec.~9). Lo verificamos por diferencias finitas en 20\,000 configuraciones al azar de $(n,m,H,K)$.
+El artículo afirma que, para $n>m>1$ y por debajo del punto de equilibrio, la recompensa crece con la dosis (Ec.~6) y con la privación (Ec.~7), disminuye con la privación de \emph{otras} dimensiones (Ec.~8, ``inhibición por impulsos irrelevantes'') y es cóncava en la dosis (Ec.~9). Lo comprobamos de forma analítica y con diferencias finitas en 20\,000 configuraciones al azar de $(n,m,H,K)$.
 
-Las Ecs.~6, 7 y 9 se cumplen en el 100\,\% de los casos. La Ec.~8 no. Con la necesidad separable de la Ec.~\ref{eq:drive}, los términos de las otras dimensiones se cancelan en la diferencia~\eqref{eq:reward}, así que la derivada respecto de la privación irrelevante es exactamente cero: no hay inhibición. Para que la haya, la necesidad tiene que acoplar dimensiones, por ejemplo $D=(\sum_i|h_i^*-h_i|^n)^{1/m}$, que es la forma que usa el script de los autores para dibujar la Fig.~1. Con esa forma la derivada es negativa en el 99,2\,\% de los casos, lo que coincide con el texto (``inhibe'') pero contradice el signo ``$>0$'' impreso en la Ec.~8. La fórmula, la figura y el texto describen tres cosas distintas.
+Las Ecs.~6, 7 y 9 se cumplen: derivando la Ec.~\ref{eq:drive}, la derivada respecto de la dosis es positiva y la segunda derivada negativa siempre que $n>m>1$, y las diferencias finitas lo confirman en más del 99,9\,\% de los casos (el resto es error de redondeo). La Ec.~8, en cambio, tiene el signo invertido. Como la Ec.~\ref{eq:drive} es una raíz de una suma, aumentar la privación de otra dimensión aumenta la base de la raíz y achica la reducción del impulso que produce el resultado, de modo que la derivada es estrictamente negativa, en el 99,3\,\% de los casos numéricos y nula en el resto, cuando la otra privación es despreciable. El texto (``inhibe'') es correcto; el signo ``$>0$'' impreso en la Ec.~8, no. Notemos además que la inhibición depende de la raíz: con un impulso aditivo, $\sum_i|h_i^*-h_i|^{n/m}$, las otras dimensiones se cancelan y no hay inhibición alguna.
 
 \subsection{Predicciones (Figs.~11 y 12)}
 
-La Fig.~\ref{fig:fig11} recalcula las dos predicciones analíticas. Para un agente con privación de 6 unidades, la recompensa de un resultado de tamaño $K$ es una U invertida con máximo en $K=6$, justo lo que lo devuelve al equilibrio, y se vuelve negativa desde $K=12$. Los modelos multiplicativos, en cambio, predicen crecimiento lineal. Entre dos secuencias con el mismo efecto neto, ``primero reducir el desvío y después aumentarlo'' vale más que el orden inverso para todo $\gamma<1$: 8 frente a $-24$ con $\gamma=0{,}5$ y 1,6 frente a $-4{,}8$ con $\gamma=0{,}9$. Con $\gamma=1$ empatan.
+La Fig.~\ref{fig:fig11} recalcula las dos predicciones analíticas. Por un lado, para un agente con privación de 6 unidades, la recompensa de un resultado de tamaño $K$ es una U invertida con máximo en $K=6$, justo lo que lo devuelve al equilibrio, y se vuelve negativa desde $K=12$, mientras que los modelos multiplicativos predicen un crecimiento lineal. Por otro lado, entre dos secuencias con el mismo efecto neto, ``primero reducir el desvío y después aumentarlo'' vale más que el orden inverso para todo $\gamma<1$ (8 frente a $-24$ con $\gamma=0{,}5$; 1,6 frente a $-4{,}8$ con $\gamma=0{,}9$), y ambas empatan con $\gamma=1$.
 
 \begin{figure}[t]
 \centering
@@ -274,20 +263,20 @@ La Fig.~\ref{fig:fig11} recalcula las dos predicciones analíticas. Para un agen
 \label{fig:fig11}
 \end{figure}
 
-La Fig.~12 predice una ráfaga transitoria de respuestas cuando la dosis por presión se reduce de 1 a 0,125. Su script no está en el repositorio público, así que la reconstruimos con parámetros propios y la presentamos como reproducción cualitativa (Fig.~\ref{fig:fig12}). El agente homeostático pasa de 0,30 a un pico de 3,65 presiones por minuto y se estabiliza en 2,40; el modelo clásico de retroalimentación negativa pasa directamente al régimen (pico 2,59, régimen 2,40). La razón entre pico y régimen es 1,52 frente a 1,08. El mecanismo es el que describe el artículo: tras el cambio, el agente todavía espera la dosis grande y espera a que el desvío alcance la mitad de esa dosis. La primera dosis chica lo deja lejos del equilibrio y necesita varias presiones seguidas para volver.
+La Fig.~12 del artículo predice, a su vez, una ráfaga transitoria de respuestas cuando la dosis por presión se reduce de 1 a 0,125\,g. Su script no está en el repositorio público, de modo que la implementamos con los parámetros de su tabla y completamos los dos que la tabla omite, la duración del ensayo y la caída del estado interno, calibrándolos con las tasas de respuesta publicadas (Fig.~\ref{fig:fig12}). Como en el artículo, el agente homeostático oscila alrededor del punto de equilibrio, mientras que el modelo clásico, que responde cada vez que el estado cae por debajo, oscila siempre por encima. Tras la reducción de dosis, el agente homeostático presiona en promedio 6,0 veces en los dos minutos que siguen a la primera dosis chica, frente a 2,0 del modelo clásico, y ambos se estabilizan luego en 4,8 respuestas cada 5 minutos. El mecanismo es el que describe el artículo: tras el cambio, el agente todavía espera la dosis grande y, por eso, deja caer su estado hasta que el desvío alcanza la mitad de esa dosis; como la primera dosis chica lo deja lejos del equilibrio, necesita varias presiones seguidas para volver.
 
 \begin{figure}[t]
 \centering
 \renewcommand{\thefigure}{R12}
 \includegraphics[width=0.9\linewidth]{fig/fig12.png}
-\caption{Réplica de la Fig.~12 del artículo, con parámetros reconstruidos. \textbf{A, D}: estado interno de un agente. \textbf{B, E}: presiones alrededor del cambio de dosis (minuto 60). \textbf{C, F}: tasa de presiones en 200 agentes. \textbf{Conclusión:} el agente homeostático muestra una ráfaga tras reducir la dosis y el modelo clásico no.}
+\caption{Réplica de la Fig.~12 del artículo. \textbf{A, D}: estado interno de un agente. \textbf{B, E}: presiones alrededor del cambio de dosis (minuto 60). \textbf{C, F}: presiones cada 5 minutos en 200 agentes. \textbf{Conclusión:} el agente homeostático muestra una ráfaga tras reducir la dosis y el modelo clásico no.}
 \label{fig:fig12}
 \end{figure}
 
 \section{Discusión}
 \label{sec:discusion}
 
-\paragraph{¿Se replica el artículo?} En lo sustancial, sí. El teorema vale y es más general de lo que el artículo prueba. Las ocho figuras de resultados reproducen la dirección y la forma de cada efecto, y donde hay datos experimentales o predicciones analíticas el acuerdo es cuantitativo: $r=0{,}95$ con los datos de tolerancia al etanol y 12,4 frente a 12,5 en el desplazamiento por palatabilidad. Lo que no se replica son algunas afirmaciones puntuales del texto (Tabla~\ref{tab:discrepancias}). Ninguna invalida la teoría, pero dos cambian cómo leerla.
+\paragraph{¿Se replica el artículo?} En lo sustancial, sí. El teorema vale y, además, es más general de lo que el artículo prueba. Las ocho figuras de resultados reproducen la dirección y la forma de cada efecto y, donde hay datos experimentales o predicciones analíticas, el acuerdo es cuantitativo: $r=0{,}95$ con los datos de tolerancia al etanol y 12,4 frente a 12,5 en el desplazamiento por palatabilidad. Lo que no se replica son algunas afirmaciones puntuales del texto (Tabla~\ref{tab:discrepancias}); ninguna invalida la teoría, pero dos cambian cómo leerla.
 
 \begin{table}[t]
 \centering\small
@@ -298,38 +287,41 @@ La Fig.~12 predice una ráfaga transitoria de respuestas cuando la dosis por pre
 Dónde & Qué dice el artículo & Qué encontramos\\
 \midrule
 Fig.~6 & $10^5$ agentes; desvío máximo 61 & El script usa $10^3$; con $10^3$ la mediana del máximo es 61, con $10^5$ es 76--89\\
-Ec.~8 & Necesidades irrelevantes inhiben la recompensa, con derivada $>0$ & Con la Ec.~1 la derivada es 0; con una necesidad no separable es $<0$\\
+Ec.~8 & Impulsos irrelevantes inhiben la recompensa, con derivada $>0$ & Con la Ec.~1 la derivada es $<0$: el signo impreso está invertido\\
+Ec.~5 & Vale para cualquier descuento, incluso hiperbólico & Solo con descuento exponencial (53\,\% de acuerdo con $1/(1+t)$)\\
 Fig.~6, supl.~6--7 & Frontera explicada por la evitación aprendida de desvíos & También aparece con $\gamma=0$ y con $\gamma=1$: es un efecto del aprendizaje, no del óptimo\\
-Fig.~8 & Punto de equilibrio $=0$ (leyenda) & El código usa 50 con estado inicial 0\\
+Fig.~8 & Punto de equilibrio $=0$ (leyenda) & La tabla y el código usan 50\\
 Fig.~9 & Mismo animal, distinta vía & Equilibrios 48 y 46 según el grupo; con 50 común la conclusión no cambia\\
-Fig.~3 & 500 agentes & El script simula 1; la suma de la primera hora no se reinicia\\
-Fig.~10 & Con comida normal converge al equilibrio & Converge 6 unidades por encima, por la exploración\\
+Fig.~3 & Tabla: $n=4$; texto: 500 agentes & La curva publicada solo se reproduce con $n=2$ (código); el script simula 1 agente\\
+Fig.~10 & Converge al equilibrio, que la tabla fija en 0 & El código usa $-5$ y el estado queda 6 u.\ por encima; la línea dibujada en 0 compensa el desvío\\
 Fig.~8 & Las respuestas se extinguen & Piso de unas 15/5\,min por la exploración; los datos caen a 0\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{¿La frontera de la Fig.~6 viene del óptimo o del aprendizaje?} El artículo presenta ``alejarse del abismo'' junto al argumento normativo, como si fuera la teoría la que protege al agente. Nuestros datos sugieren otra cosa. Si la protección viniera de la equivalencia entre recompensa y desvío, que exige $\gamma<1$, el agente que no descuenta ($\gamma=1$) debería cruzar el abismo. No lo cruza: su máximo poblacional, 67, es casi igual al del agente con $\gamma=0{,}9$. El agente miope ($\gamma=0$) tampoco lo cruza, y no planifica nada. Lo que comparten los tres es que alejarse del equilibrio produce una recompensa negativa \emph{inmediata} y que los valores arrancan en cero. Esa combinación vuelve más probable la retirada en cada estado ya visitado, como un tope de exploración que el propio castigo construye. La frontera es una propiedad de la dinámica de aprendizaje bajo exploración softmax, no del óptimo. La distinción importa, porque si el castigo llega diferido, como cuando el daño aparece horas después, esta protección no tiene por qué existir.
+\paragraph{¿Por qué aparecen estas discrepancias?} No podemos saberlo con certeza sin consultar a los autores, pero la evidencia apunta a tres causas. La primera es una deriva entre versiones. El repositorio público se subió en junio de 2021, siete años después de la publicación, contiene varias versiones del mismo experimento (por ejemplo, tres scripts de la respuesta anticipatoria) y no incluye el de la Fig.~12. Además, las propias tablas de parámetros contradicen a las figuras en dos casos: con el $n=4$ de la tabla de la Fig.~3 la probabilidad de tolerancia llega a 0,94 en el bloque 8, y no a 0,74 como en la figura, y con el punto de equilibrio 0 de la tabla de la Fig.~10 la comida normal se estabiliza en 5,9 y no cerca de 0. Todo sugiere que texto, tablas y figuras se escribieron sobre versiones distintas del código, lo que explicaría también que el texto hable de $10^5$ agentes mientras el número reportado corresponde a $10^3$. La segunda causa son errores de edición, de los que el propio texto deja rastros: al describir los resultados de la Fig.~6 remite a las ``Figuras 5C y 5D'' y, al describir el consumo de la Fig.~10, a la ``Figura 8D'', señales típicas de una renumeración que no se propagó a todo el texto; el signo de la Ec.~8 y el ``$m=n=1$'' que el texto llama distancia euclídea, cuando es la distancia de Manhattan, parecen del mismo tipo. La tercera es una generalización apresurada: la extensión al descuento hiperbólico se afirma sin prueba y no se sostiene.
 
-\paragraph{¿Por qué es importante el descuento, entonces?} Porque el teorema habla del óptimo y no del camino hacia él. Con $\gamma=1$ todas las políticas con los mismos extremos valen lo mismo, de modo que un agente que aprende hasta converger \emph{puede} adoptar una política peligrosa sin perder recompensa. La lectura como modelado basado en potencial lo hace explícito: sin descuento, la recompensa homeostática es puro término de potencial y no expresa ninguna preferencia. Los experimentos de la Fig.~6 son demasiado cortos y miopes para mostrar esa indiferencia. El teorema la garantiza.
+\paragraph{¿Resiste el artículo una revisión crítica independiente?} Para no depender solo de nuestra lectura, sometimos el artículo a una revisión automática (Reviewer3). Esa revisión coincide con nosotros en el signo de la Ec.~8, la leyenda de la Fig.~8, las referencias cruzadas erróneas y la frontera no absoluta de la Fig.~6, y señala dos problemas que no habíamos detectado: la falla con descuento hiperbólico, que verificamos numéricamente, y una expansión de Taylor imprecisa en las Ecs.~12 y 13, que no afecta ningún resultado. Ninguna de sus observaciones toca el núcleo de la teoría.
 
-\paragraph{¿Qué parte del ajuste es del modelo y qué parte de la exploración?} Dos de las discrepancias (el piso de respuestas en la Fig.~8 y el estado estable desplazado en la Fig.~10) vienen de la misma fuente: la temperatura del softmax fija un nivel de exploración que el modelo no puede apagar. El origen está en la implementación elegida y en ambos casos se calcula analíticamente. Pero conviene tenerlo presente al comparar con datos: parte de lo que el modelo ``predice'' lo pone la regla de exploración, no la necesidad.
+\paragraph{¿La frontera de la Fig.~6 viene del óptimo o del aprendizaje?} El artículo presenta ``alejarse del abismo'' junto al argumento normativo, como si fuera la teoría la que protege al agente; nuestros datos, sin embargo, sugieren otra cosa. Si la protección viniera de la equivalencia entre recompensa y desvío, que exige $\gamma<1$, el agente que no descuenta ($\gamma=1$) debería cruzar el abismo, y no lo hace: su máximo poblacional, 67, es casi igual al del agente con $\gamma=0{,}9$. Tampoco lo cruza el agente miope ($\gamma=0$), que no planifica nada. Lo que comparten los tres es que alejarse del equilibrio produce una recompensa negativa \emph{inmediata} y que los valores arrancan en cero; esa combinación vuelve más probable la retirada en cada estado ya visitado, como un tope de exploración que el propio castigo construye. Curiosamente, los autores reportan esa insensibilidad al descuento en sus suplementos, aunque no extraen la consecuencia. La distinción importa porque, si el castigo llega diferido, como cuando el daño aparece horas después, esta protección no tiene por qué existir.
 
-\paragraph{¿Qué le aporta esto a la materia?} El artículo muestra que diseñar la recompensa es una decisión de modelado con consecuencias normativas. La misma maquinaria de la materia (Q-learning, softmax, planificación con modelo) produce conducta reguladora o adictiva según cómo se defina la recompensa. Que la recompensa homeostática sea un modelado basado en potencial más un costo por desvío conecta el artículo con un resultado clásico del curso y aclara qué garantiza: la equivalencia con el equilibrio vale mientras la estimación sensorial sea insesgada. Cuando el sabor miente ($T>0$), el mismo algoritmo defiende un equilibrio equivocado.
+\paragraph{¿Por qué importa el descuento, entonces?} Porque el teorema habla del óptimo y no del camino hacia él: sin descuento la recompensa homeostática es puro término de potencial, de modo que un agente que aprende hasta converger \emph{puede} adoptar una política peligrosa sin perder recompensa. Los experimentos de la Fig.~6 son demasiado cortos y miopes para mostrar esa indiferencia, pero el teorema la garantiza.
+
+\paragraph{¿Qué le aporta esto a la materia?} Que diseñar la recompensa es una decisión de modelado con consecuencias normativas: la misma maquinaria del curso (Q-learning, softmax, planificación con modelo) produce conducta reguladora o compulsiva según cómo se defina la recompensa, y la lectura como modelado basado en potencial precisa cuándo la equivalencia con el equilibrio está garantizada.
 
 \section{Limitaciones}
 
-Los parámetros vienen del código de los autores y no de las tablas del artículo, que no pudimos descargar. Por eso nuestras figuras reproducen las que generó ese código, que en al menos dos casos (Figs.~8 y 9) difiere de lo que dice el texto. No ejecutamos el código original: la comparación con los autores es contra sus salidas gráficas, y es visual, no numérica. La Fig.~12 usa parámetros propios y solo es una reproducción cualitativa. Las verificaciones del teorema son numéricas, no una demostración nueva; la Proposición es una aplicación directa del resultado de Ng y colaboradores. Finalmente, todos los experimentos son tabulares y de baja dimensión, como los del artículo; no evaluamos si las conclusiones se sostienen con aproximación de funciones (Unidad 8).
+Cuando las tablas del artículo y el código de los autores se contradicen, elegimos el valor que reproduce la figura publicada, de modo que en esos casos (Figs.~3 y 10) replicamos la figura y no la tabla. No ejecutamos el código original, así que la comparación con los autores es visual, contra sus figuras publicadas y sus salidas gráficas, y no numérica. A su vez, la Fig.~12 depende de dos parámetros propios, la duración del ensayo y la caída del estado interno, calibrados con las tasas publicadas. En cuanto al teorema, las verificaciones son numéricas y no una demostración nueva, ya que la Proposición aplica directamente el resultado de Ng y colaboradores. Finalmente, todos los experimentos son tabulares y de baja dimensión, como los del artículo, por lo que no evaluamos si las conclusiones se sostienen con aproximación de funciones (Unidad 8).
 
 \section{Conclusión}
 
-Keramati y Gutkin proponen que no hace falta elegir entre aprender a buscar recompensas y mantener el equilibrio interno: si la recompensa es la reducción de la necesidad y el futuro se descuenta, son el mismo objetivo. Replicamos el artículo completo y la tesis se sostiene. El teorema vale a precisión de máquina y en un dominio más amplio que el que prueba el artículo. Las simulaciones reproducen la tolerancia anticipatoria, la aversión al riesgo, la disociación entre refuerzo y saciedad, la sobreingesta y la ráfaga tras reducir la dosis. La auditoría precisó qué parte de cada resultado viene de la teoría y qué parte de la implementación: la frontera de la Fig.~6 viene del aprendizaje y no del óptimo, el 61 corresponde a $10^3$ agentes y la Ec.~8 no se sigue de la Ec.~1.
+Keramati y Gutkin proponen que no hace falta elegir entre aprender a buscar recompensas y mantener el equilibrio interno: si la recompensa es la reducción del impulso y el futuro se descuenta exponencialmente, ambos son el mismo objetivo. Tras replicar el artículo completo, la tesis se sostiene, y la auditoría precisa sus límites: la frontera de la Fig.~6 viene del aprendizaje y no del óptimo, la equivalencia no se extiende al descuento hiperbólico y varias cifras del texto corresponden a versiones del código distintas de las publicadas.
 
-Leído desde la materia, el aporte del artículo es mostrar que la recompensa no tiene por qué ser un dato del problema: puede ser una consecuencia del estado del agente. Un agente que solo maximiza lo que le dan necesita que alguien le diga qué vale; un agente que necesita sabe qué le hace bien, y también cuándo ya tuvo suficiente.
+Leído desde la materia, el aporte del artículo es mostrar que la recompensa no tiene por qué ser un dato del problema, sino que puede ser una consecuencia del estado del agente. Un agente que solo maximiza lo que le dan necesita que alguien le diga qué vale; un agente que necesita sabe qué le hace bien, y también cuándo ya tuvo suficiente.
 
 \section*{Declaración de uso de IA}
 \addcontentsline{toc}{section}{Declaración de uso de IA}
-Esta monografía y su repositorio se desarrollaron con asistencia de un modelo de lenguaje (Claude) para escribir y revisar código y texto. Las decisiones de diseño, la interpretación y la responsabilidad por el contenido son del autor. Todas las cifras del informe salen de los archivos de \texttt{results/} del repositorio y se regeneran con un comando.
+Para la asistencia en la redacción y en el desarrollo del código se usó el modelo de lenguaje Claude Opus 5.5 (Anthropic). Todo el contenido fue verificado por el autor: cada cifra contra los archivos de \texttt{results/} del repositorio, cada afirmación sobre el artículo contra su texto y cada referencia contra su fuente. Las decisiones de diseño, la interpretación y la responsabilidad por el contenido son del autor.
 
 \begin{thebibliography}{99}
 \bibitem[Cannon(1929)]{cannon1929} W.~B. Cannon. Organization for physiological homeostasis. \emph{Physiological Reviews}, 9:399--431, 1929.
@@ -356,7 +348,7 @@ python run_all.py --quick            # versión rápida de la Fig. 6 (~1 min)
 pytest -q                            # pruebas del núcleo y de la identidad S5
 \end{verbatim}
 
-\noindent Las figuras quedan en \texttt{figures/} y los números en \texttt{results/*.json}. Cada experimento también corre solo, por ejemplo \texttt{python -m experiments.fig06\_extreme\_deviations}. La correspondencia entre afirmaciones y scripts es:
+\noindent Las figuras quedan en \texttt{figures/} y los números en \texttt{results/*.json}. Cada experimento también corre por separado, por ejemplo \texttt{python -m experiments.fig06\_extreme\_deviations}. La correspondencia entre afirmaciones y scripts es la siguiente:
 
 \begin{center}\small
 \begin{tabular}{@{}ll@{}}
@@ -378,25 +370,13 @@ Figs.~11 y 12 & \texttt{fig11\_12\_predictions.py}\\
 
 \section{Figuras complementarias}
 
-\begin{figure}[h]
-\centering
-\renewcommand{\thefigure}{R9}
-\includegraphics[width=\linewidth]{fig/fig9_as_coded.png}
-\caption{Réplica de la Fig.~9 del artículo con los puntos de equilibrio del código de los autores (48 y 46). Ambos grupos beben casi la misma cantidad total; el grupo oral se sacia antes.}
-\end{figure}
 
 \begin{figure}[h]
 \centering
 \renewcommand{\thefigure}{R6-S7}
 \includegraphics[width=\linewidth]{fig/supp7_gamma1.png}
-\caption{Réplica del suplemento~7 de la Fig.~6 del artículo ($\gamma=1$, estado inicial 0). Sin descuento el agente sigue sin cruzar el abismo: la frontera es un efecto del aprendizaje y no de la equivalencia normativa.}
+\caption{Réplica del suplemento~7 de la Fig.~6 del artículo ($\gamma=1$, estado inicial 0). Aun sin descuento, el agente no cruza el abismo; con $\gamma=0$ (suplemento~6) ocurre lo mismo.}
 \end{figure}
 
-\begin{figure}[h]
-\centering
-\renewcommand{\thefigure}{R6-S6}
-\includegraphics[width=\linewidth]{fig/supp6_gamma0.png}
-\caption{Réplica del suplemento~6 de la Fig.~6 del artículo ($\gamma=0$, estado inicial 0). El agente miope tampoco cruza el abismo.}
-\end{figure}
 
 \end{document}
