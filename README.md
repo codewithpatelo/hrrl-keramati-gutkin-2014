@@ -120,5 +120,6 @@ run_all.py       corre todo
 ## Licencia y uso de IA
 
 Código bajo licencia MIT. El paper original es CC-BY 4.0. Este repositorio se desarrolló con
-asistencia de un modelo de lenguaje (Claude) para escribir y revisar código. Todas las cifras de
-esta página salen de `results/` y se pueden regenerar con `run_all.py`.
+asistencia de un modelo de lenguaje (Claude Opus 5.5) para escribir y revisar código. El autor
+revisó y verificó todo el código. Todas las cifras de esta página salen de `results/` y se pueden
+regenerar con `run_all.py`.
